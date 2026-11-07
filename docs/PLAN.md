@@ -1,6 +1,6 @@
 # Phonology Challenge: card expansion plan
 
-As of 2026-11-04 (Phases 1 to 7 built; Phase 8, motion and sound, is in progress, sessions 1 to 4 of 6 done). Editable copy: [Claude Doc](https://claude.ai/artifact/6R1fk5PSq4ZNwtJ4TxJ9CR). This file is the repo snapshot of that doc; if they differ, ask which one is current.
+As of 2026-11-04 (Phases 1 to 7 built; Phase 8, motion and sound, is in progress, sessions 1 to 5 of 6 done). Editable copy: [Claude Doc](https://claude.ai/artifact/6R1fk5PSq4ZNwtJ4TxJ9CR). This file is the repo snapshot of that doc; if they differ, ask which one is current.
 
 ## Where things stand
 
@@ -12,7 +12,7 @@ As of 2026-11-04 (Phases 1 to 7 built; Phase 8, motion and sound, is in progress
 - **Phase 3, done:** every built-in card that writes to the language now carries `effect`, `counts`, `feature` or `needs` tags. The profile is rebuilt from the deck on every change and shown in a panel beside the deck. Clashing options are struck through and the die shrinks to what's left, a slot with one value left is set without a roll (with the reason on the card), and the pile sets aside cards whose family is taken, whose `needs` is missing, or that have no roll that fits. The set-aside list, with a reason for each card, is in the profile panel. Details and the interpretations behind the checks are in "Phase 3 as built".
 - **Phase 5, done:** 21 new cards (93 in all): two gap cards, templates for syllable size, codas and hiatus, four tone cards, rule-interaction and morphology cards, and cards for each coverage gap. Extrametricality now waits for a foot-based stress system. The new card wording is a first draft for the user to reword. Details and the new interpretations are in "Phase 5 as built".
 - **Phase 6, done:** 3 modifier cards (96 in all): Re-roll, Flip and Free pick, marked with a new `modifier=` tag. Re-roll and Flip change a kept card, checked against the deck without it, and save over the old entry with a note of what it said before. Free pick gives a token for choosing the next option yourself. Consonant harmony now has a `[do/don't]`. Details and the interpretations behind them are in "Phase 6 as built".
-- **Phase 8, in progress:** motion and sound. The user chose arcade-style effects, a full sound set on by default, big curse moments, and flourishes for rare outcomes, the top face and deck milestones. Sessions 1 to 4 of 6 are done and on the [preview page](https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv). See "Motion and sound".
+- **Phase 8, in progress:** motion and sound. The user chose arcade-style effects, a full sound set on by default, big curse moments, and flourishes for rare outcomes, the top face and deck milestones. Sessions 1 to 5 of 6 are done and on the [preview page](https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv). See "Motion and sound".
 - **Next step:** build Phase 8 one session at a time, starting with the first session not marked done under "Sessions" in "Motion and sound". Each session republishes the preview page; the live page changes only in the last one. Separately, the user plays the game layer and checks the interpretations under "Phase 7 as built", then tunes `copies=` and the curse wording in Edit cards. The interpretations under "Phase 3 as built", "Phase 5 as built" and "Phase 6 as built" still need the user's check too. Beyond Phase 8, nothing is planned; see "Open questions" and "More ideas".
 
 ## Summary
@@ -220,7 +220,7 @@ Preview page: https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv
 | 2. Dice and values | Impacts, the landing burst and number pop, the cut pause, the trail and stamp, the strike and die countdown. | `Die`, `onSlotResult`, `choose`, `fly`, `liveSlot` | Done |
 | 3. Cards | The draw lift and snap, the complete pulse, keeping into the real deck slot with confetti, the discard fling, profile chips lighting up, and the pile fix. | `renderCurrent`, `keep`, `discard`, `renderDeck`, `renderProfile`, `renderPile` | Done |
 | 4. Game layer | Tokens flying in and out, the cap rattle, the Discard token breaking, curses (taken, the active tint, the cursed flicker, ending) and Cleanse. | `takeToken`, `useToken`, `rerollInPlay`, `cleanse`, `takeCurse`, `tickCurses`, `renderTokens` | Done |
-| 5. Highlights | Rare outcomes, the top face and milestones, with their sounds. | `onSlotResult`, `keep`, `optionFreq` | Not started |
+| 5. Highlights | Rare outcomes, the top face and milestones, with their sounds. | `onSlotResult`, `keep`, `optionFreq` | Done |
 | 6. Feedback and go live | The user's fixes from playing the preview, then the live page is replaced once they're happy. | Whatever the feedback touches | Not started |
 
 **Every session**
@@ -267,6 +267,7 @@ Preview page: https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv
 - On a shrunk die, the top face is the highest of `slot.faces`.
 - Milestones play only when keeping a card brings the deck to 5, 10 or 20, never on load or sync. Falling below a milestone and reaching it again plays it again. The user can change this default too.
 - Rare needs a phoneme's own frequency as well as `optionFreq`.
+- As built: `onSlotResult` checks the value going on the card, so a roll that gets thrown again (above the list length, or the first of Long odds) never flares. `rarePct` reads a phoneme's own frequency or `optionFreq`, and `rareFlare` and `topFaceFlare` play at the die. `keep` works out the milestone after adding the entry, and `landed` plays it with `milestoneMoment` when the card comes down. The flares and the banner are pills in a new fixed gold (`--gold`, `--gold-ink`) because `--suit-5` is a dull ochre in the light theme and hard to read on the tray. The user can change these small choices: rare shows at the die rather than on the option, as the chip leaves from the option; with Long odds the rare flare goes by the value kept, even if the die shows the other roll; the top face flares on any number die, so a d2 does it half the time; a milestone plays the fanfare in place of the keep sparkle; the banner says "5 cards kept"; shimmer, ding and fanfare still play with Effects off, so the line above the prompt adds "Rare: 2.9% of languages" and the toast adds "That's 5 cards in your deck", and both show with Effects on too; a Re-roll token's roll can flare like any other.
 
 **Session 6**
 
