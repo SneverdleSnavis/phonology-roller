@@ -1868,6 +1868,23 @@ function clashReason(c) {
   if (c.b && inB && !inA) return c.a.long + ".";
   return c.text;
 }
+const tableSide = (n) => ({ srcs: [], long: `The phoneme table has only ${n}`, short: `the phoneme table has only ${n}` });
+// How many sounds in the phoneme table count toward a key, or null for a key no sound has, like tone.
+function tableKeyRoom(key) {
+  if (key === "voicing") return chartPools().partners.size;
+  const pool = chartPools().byKey.get(key);
+  return pool ? pool.length : null;
+}
+// The most any chart can reach for a total, or null for totals a chart doesn't settle.
+function tableTotalRoom(name) {
+  const pool = chartPools()[name];
+  if (pool) return pool.length;
+  if (name === "minor-places") return [...chartPools().byKey.keys()].filter((k) => k.startsWith("place:") && k !== "place:dorsal").length;
+  if (name === "major-places") return Object.keys(MAJOR_PLACES).length;
+  // Every height in use, each with one vowel, leaves the rest of the grid open.
+  if (name === "vowel-open-cells") return HEIGHTS.length * BACKS.length - HEIGHTS.length;
+  return null;
+}
 function profileClashes(prof) {
   const out = [], { keys, totals, universe } = prof;
   const them = (label) => (/s$/.test(label) ? "them" : "it");
@@ -1887,6 +1904,12 @@ function profileClashes(prof) {
     const [area, term] = splitKey(e.key);
     if (area !== "cell" || e.max !== 0 || knownCells().has(term)) continue;
     out.push(mkClash("nocell:" + term, { srcs: [e.maxSrc], long: `No language in the phoneme table has a plain ${term}, so there’s no gap to leave` }, null));
+  }
+  // A card can't ask for more sounds than the phoneme table has, so those numbers are crossed out.
+  for (const e of keys.values()) {
+    const room = tableKeyRoom(e.key);
+    if (room == null || !(e.need > room)) continue;
+    out.push(mkClash("table:" + e.key, { srcs: e.needSrcs, long: `${srcName(e.needSrc)} needs ${amountPhrase(e.key, e.need, "at least")}` }, tableSide(room)));
   }
   // 2. A place category needs at least one of its places open.
   for (const [g, members] of Object.entries(PLACE_GROUPS)) {
@@ -1951,6 +1974,11 @@ function profileClashes(prof) {
     const label = countLabel(t.name);
     out.push(mkClash("total:" + t.name, { srcs: [t.minSrc], long: `${srcName(t.minSrc)} needs at least ${countPhrase(label, t.min)}` },
       { srcs: [t.maxSrc], long: `${srcName(t.maxSrc)} allows at most ${countPhrase(label, t.max)}`, short: `${srcName(t.maxSrc)} allows at most ${t.max}` }));
+  }
+  for (const t of totals.values()) {
+    const room = tableTotalRoom(t.name);
+    if (room == null || !(t.min > room)) continue;
+    out.push(mkClash("table:" + t.name, { srcs: [t.minSrc], long: `${srcName(t.minSrc)} needs at least ${countPhrase(countLabel(t.name), t.min)}` }, tableSide(room)));
   }
   // 6. Dependencies: a kept card whose prerequisite has left the deck.
   for (const w of prof.needs) {
@@ -2545,30 +2573,47 @@ function chartGoals(entries, cardFor) {
     return { entry: e, asks: asks.concat(mandates), later: false };
   });
 }
-// How far a line's shape is from the closest other line: 0 means it has the same shape as one.
-const LINE_SHAPE = {
+// A symmetrical set is a full grid inside one line: every row the line uses holds the same series of sounds, so
+// voiced and voiceless velar stops with voiced and voiceless velar fricatives is one, and leaving any of them out isn't.
+// These say what each kind of line is crossed with. A sound's series is everything but its place and manner.
+const LINE_CROSS = {
   place: (p) => chartRow(p), manner: (p) => placeName(p.places), height: (p) => p.back, backness: (p) => p.height,
 };
-const shapeOf = (syms, f) => new Set(syms.map((s) => f(phonemeInfo(s) || describePhoneme(s))));
-const shapeGap = (a, b) => { let n = 0; a.forEach((x) => { if (!b.has(x)) n++; }); b.forEach((x) => { if (!a.has(x)) n++; }); return n; };
+// A place line reads only its obstruents. Sonorants are left alone: most languages have one voiced nasal per place.
+const SYMMETRY_ROWS = new Set(["plosive", "fricative", "lateral fricative", "affricate", "lateral affricate"]);
+// Rounding is left alone in vowel series, since front unrounded with back rounded is the usual pattern.
+function seriesOf(p) {
+  const on = (keys) => keys.filter((k) => p[k]);
+  if (p.cls === "vowel") return [p.voiced ? "" : "voiceless", p.phonation || "", ...on(["nasalized", "long", "halfLong", "short", "pharyngealized", "rhotic"])].join(" ");
+  return [p.voiced ? "voiced" : "voiceless", p.airstream, ...p.secondary, ...on(["aspirated", "breathy", "creaky", "preaspirated", "preglottalized", "prenasalized", "nasalized", "long", "halfLong", "syllabic", "fortis", "lenis", "apical", "laminal"])].join(" ");
+}
+const infoOf = (s) => phonemeInfo(s) || describePhoneme(s);
+// How many sounds are missing from the line's full set: 0 means it's symmetrical. It takes at least 2 sounds.
 function symmetryOff(key, facts) {
-  const own = facts.byKey.get(key) || [];
-  if (!own.length) return 2;
-  const [area] = splitKey(key);
+  const own = facts.byKey.get(key) || [], [area] = splitKey(key);
   // A vowel feature's set has to fill the same cells as the vowels without the feature.
   if (area === "vfeature") {
-    const cell = (p) => p.height + " " + p.back;
-    const rest = [...facts.has].filter((s) => { const p = phonemeInfo(s) || describePhoneme(s); return p && p.cls === "vowel" && !own.includes(s); });
-    return rest.length ? shapeGap(shapeOf(own, cell), shapeOf(rest, cell)) : 1;
+    const cells = (syms) => new Set(syms.map((x) => { const p = infoOf(x); return p.height + " " + p.back; }));
+    const rest = [...facts.has].filter((x) => { const p = infoOf(x); return p && p.cls === "vowel" && !own.includes(x); });
+    if (!own.length || !rest.length) return 2;
+    const a = cells(own), b = cells(rest);
+    let gap = 0;
+    a.forEach((x) => { if (!b.has(x)) gap++; });
+    b.forEach((x) => { if (!a.has(x)) gap++; });
+    return gap;
   }
-  const f = LINE_SHAPE[area], shape = shapeOf(own, f);
-  let best = shape.size + 1;
-  for (const [k, syms] of facts.byKey) {
-    // Lines that share a sound (dorsal and velar, or lateral and approximant) aren't two separate lines.
-    if (k === key || !k.startsWith(area + ":") || syms.some((s) => own.includes(s))) continue;
-    best = Math.min(best, shapeGap(shape, shapeOf(syms, f)));
+  const scan = own.map(infoOf).filter((p) => area !== "place" || SYMMETRY_ROWS.has(chartRow(p)));
+  if (scan.length < 2) return 2 - scan.length;
+  const rows = new Map(), all = new Set();
+  for (const p of scan) {
+    const row = LINE_CROSS[area](p), sr = seriesOf(p);
+    if (!rows.has(row)) rows.set(row, new Set());
+    rows.get(row).add(sr);
+    all.add(sr);
   }
-  return best;
+  let missing = 0;
+  rows.forEach((set) => { missing += all.size - set.size; });
+  return missing;
 }
 // Where one ask stands: its state (settled, waiting, broken or later), and off, how far it is from settled.
 function askState(a, facts) {
@@ -2606,8 +2651,8 @@ function askText(a, r) {
     return `${r.have} of ${countPhrase(label, a.min)} on the chart.`;
   }
   const label = askLabel(a.key), [area] = splitKey(a.key);
-  if (r.state === "broken" && r.symmetric) return `This card asks for no symmetrical set of ${label}, and they match another line.`;
-  if (r.symmetric) return `The ${label} don’t match another line yet.`;
+  if (r.state === "broken" && r.symmetric) return `This card asks for no symmetrical set of ${label}, and they form one.`;
+  if (r.symmetric) return `The ${label} don’t form a full set yet.`;
   if (r.state === "broken" && a.max === 0) return `${area === "cell" ? "This card leaves out" : "This card rules out"} ${label}, and ${symList(r.who)} ${r.who.length > 1 ? "are" : "is"} on the chart.`;
   if (r.state === "broken") return `${r.have} ${label} on the chart, and this card allows ${a.min === a.max ? "exactly" : "at most"} ${a.max}.`;
   return `${r.have} of ${countPhrase(label, a.min)} on the chart.`;
@@ -2674,11 +2719,9 @@ function askMoves(a, facts) {
     for (const s of facts.chart.sounds) for (const o of pools.partners.get(s) || []) if (!facts.has.has(o)) add.push(o);
     return { add: add.length ? add : [...pools.partners.keys()], drop: facts.byKey.get("voicing") || [] };
   }
-  const own = pools.byKey.get(a.key) || [], [area] = splitKey(a.key);
-  if (a.flag === "symmetric") {
-    const inLines = new Set([...facts.byKey.keys()].filter((k) => k.startsWith(area + ":")).flatMap((k) => pools.byKey.get(k) || []).concat(own));
-    return { add: [...inLines], drop: facts.chart.sounds.filter((s) => inLines.has(s)) };
-  }
+  const own = pools.byKey.get(a.key) || [];
+  // Matching a vowel feature's set can mean adding plain vowels too.
+  if (a.flag === "symmetric" && splitKey(a.key)[0] === "vfeature") return { add: own.concat(pools.vowels), drop: on("vowel") };
   return { add: own, drop: facts.byKey.get(a.key) || [] };
 }
 // A first chart: mandated sounds, then whichever sound helps most with what the deck still needs, without going over

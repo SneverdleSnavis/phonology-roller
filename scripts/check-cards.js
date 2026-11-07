@@ -103,13 +103,16 @@ function fill(card, values, base) {
   return values;
 }
 const chartDecks = [];
+// A kept card whose prerequisite has left the deck, after a Re-roll or Flip, is allowed: the profile panel shows it.
+let orphaned = 0;
+const realClashes = (b) => { if (b.clashes.some((c) => c.key.startsWith("needs:"))) orphaned++; return b.clashes.filter((c) => !c.key.startsWith("needs:")); };
 for (let g = 0; g < ${GAMES}; g++) {
   const deck = [];
   let tokens = [], curses = [];
   let pile = shuffle(cards.flatMap(copyIds));
   for (let turn = 0; turn < 30; turn++) {
     const t0 = Date.now();
-    const base = profileBase(deck, cardFor, uni);
+    let base = profileBase(deck, cardFor, uni);
     const fams = new Map();
     deck.forEach((e) => { const c = byId.get(e.cardId); if (c && c.family) fams.set(c.family, e.name); });
     const drawn = (c) => cursedCard(c, cursesFor(c, curses));
@@ -132,11 +135,16 @@ for (let g = 0; g < ${GAMES}; g++) {
         if (fill(t.card, values, t.base)) {
           deck[deck.indexOf(t.entry)] = changedEntry(t.entry, t.card, values, changed, tok.name);
           mods.changed++;
-          const after = profileBase(deck, cardFor, uni);
-          if (after.clashes.length) { bad++; console.log("!! clash after " + tok.name + " changed " + t.card.name + ": " + after.clashes.map((c) => c.text).join(" / ")); }
+          const after = realClashes(profileBase(deck, cardFor, uni));
+          if (after.length) { bad++; console.log("!! clash after " + tok.name + " changed " + t.card.name + ": " + after.map((c) => c.text).join(" / ")); }
         }
       }
     }
+    // A token may have changed the deck since the pile was checked, so check the drawn card again, as the game does.
+    base = profileBase(deck, cardFor, uni);
+    fams.clear();
+    deck.forEach((e) => { const c = byId.get(e.cardId); if (c && c.family) fams.set(c.family, e.name); });
+    if (blockReason(card, base, fams)) continue;
     if (card.modifier) {
       if (tokens.length >= 3) { mods.gaveUp++; tokens.splice(rollValue(4) - 1, 1); }
       if (tokens.length < 3) { tokens.push({ kind: card.modifier, name: card.name }); mods.tokens++; }
@@ -160,8 +168,8 @@ for (let g = 0; g < ${GAMES}; g++) {
     curses.forEach((k) => { if (k.kind !== "exact-count" || hit.has("exact-count")) k.left--; });
     mods.ended += curses.filter((k) => k.left <= 0).length;
     curses = curses.filter((k) => k.left > 0);
-    const after = profileBase(deck, cardFor, uni);
-    if (after.clashes.length) { bad++; console.log("!! clash after keeping " + card.name + (card.cursedBy ? " (cursed)" : "") + ": " + after.clashes.map((c) => c.text).join(" / ")); }
+    const after = realClashes(profileBase(deck, cardFor, uni));
+    if (after.length) { bad++; console.log("!! clash after keeping " + card.name + (card.cursedBy ? " (cursed)" : "") + ": " + after.map((c) => c.text).join(" / ")); }
     if (deck.length === BUILD_AT) chartDecks.push({ deck: deck.slice(), when: "at the card count" });
   }
   if (deck.length > BUILD_AT) chartDecks.push({ deck: deck.slice(), when: "at the end" });
@@ -266,15 +274,28 @@ expectStatus("Common phonemes", [2], ["p", "t", "k"], "settled");
 expectStatus("Common phonemes", [2], ["p"], "waiting");
 expectStatus("Rare phoneme", ["ʘ"], ["ʘ"], "settled", ["ʘ"]);
 expectStatus("Rare phoneme", ["ʘ"], ["p"], "waiting", ["ʘ"]);
-// Symmetry: a line has the same shape as another line.
-expectStatus("Place symmetry", ["do", "velar"], ["k", "ɡ", "p", "m"], "waiting");
-expectStatus("Place symmetry", ["do", "velar"], ["k", "ŋ", "p", "m"], "settled");
+// Symmetry: a full set inside the line, with every row holding the same series of sounds.
+expectStatus("Place symmetry", ["do", "velar"], ["k", "ɡ", "x", "ɣ"], "settled");
+expectStatus("Place symmetry", ["do", "velar"], ["k", "ɡ", "x"], "waiting");
+expectStatus("Place symmetry", ["do", "velar"], ["k", "x", "ɣ"], "waiting");
+expectStatus("Place symmetry", ["do", "velar"], ["k", "ɡ", "x", "ɣ", "ŋ"], "settled");
+expectStatus("Place symmetry", ["do", "velar"], ["k", "ɡ", "kʷ", "x", "ɣ"], "waiting");
 expectStatus("Place symmetry", ["do", "velar"], ["k"], "waiting");
-expectStatus("Place symmetry", ["don't", "velar"], ["k", "p"], "broken");
-expectStatus("Place symmetry", ["don't", "velar"], ["k", "ŋ", "p"], "settled");
-expectStatus("Manner symmetry", ["do", "nasal"], ["m", "n", "p", "t"], "settled");
-expectStatus("Vowel height symmetry", ["do", "close"], ["i", "u", "e", "o"], "settled");
-expectStatus("Vowel backness symmetry", ["do", "front"], ["i", "e", "u", "o"], "settled");
+expectStatus("Place symmetry", ["do", "velar"], ["ŋ", "ɰ"], "waiting");
+expectStatus("Place symmetry", ["do", "velar"], ["k", "ɡ", "p"], "settled");
+expectStatus("Place symmetry", ["do", "pharyngeal"], ["ħ", "ʕ"], "settled");
+expectStatus("Place symmetry", ["don't", "velar"], ["k"], "settled");
+expectStatus("Place symmetry", ["don't", "velar"], ["k", "ɡ", "x"], "settled");
+expectStatus("Place symmetry", ["don't", "velar"], ["k", "ɡ", "x", "ɣ"], "broken");
+expectStatus("Manner symmetry", ["do", "plosive"], ["p", "b", "t", "d"], "settled");
+expectStatus("Manner symmetry", ["do", "plosive"], ["p", "b", "t"], "waiting");
+expectStatus("Manner symmetry", ["do", "nasal"], ["m", "n"], "settled");
+expectStatus("Vowel height symmetry", ["do", "close"], ["i", "u"], "settled");
+expectStatus("Vowel height symmetry", ["do", "close"], ["i", "u", "ĩ"], "waiting");
+expectStatus("Vowel height symmetry", ["do", "close"], ["i", "u", "ĩ", "ũ"], "settled");
+expectStatus("Vowel height symmetry", ["do", "close"], ["i"], "waiting");
+expectStatus("Vowel backness symmetry", ["do", "front"], ["i", "e", "ĩ"], "waiting");
+expectStatus("Vowel backness symmetry", ["do", "front"], ["i", "e", "ĩ", "ẽ"], "settled");
 expectStatus("Vowel feature symmetry", ["do", "nasality"], ["i", "u", "ĩ", "ũ"], "settled");
 expectStatus("Vowel feature symmetry", ["do", "nasality"], ["i", "u", "ĩ"], "waiting");
 expectStatus("Vowel feature symmetry", ["do", "tone"], ["i"], "later");
@@ -293,6 +314,15 @@ for (const c of ["Phoneme neutralization", "Marginal phonemes", "Diphthong Count
   eq(deckStatus([e], cardFor, chartOf("k")).cards[0].status, "waiting", "exact count, too few");
   eq(deckStatus([e], cardFor, chartOf("k", "ɡ")).cards[0].status, "settled", "exact count, right");
   eq(deckStatus([e], cardFor, chartOf("k", "ɡ", "ŋ")).cards[0].status, "broken", "exact count, too many"); }
+// Numbers the phoneme table can't reach are crossed out, and the die shrinks to what's left.
+{ const open = (name, nth, values, i) => slotChoices(byName(name, nth), values, i, profileBase([], cardFor, uni)).ok.map((c) => c.label);
+  eq(open("Non-Vocalic Nucleus", 0, [], 0), ["1", "2", "3", "4", "5", "6", "7"], "Non-Vocalic Nucleus stops at the table's 7");
+  const lam = byName("Include place category"), doIt = { n: 1, label: "do" };
+  eq(slotChoices(lam, [doIt, { n: 12, label: "12" }], 2, profileBase([], cardFor, uni)).ok.map((c) => c.label), ["peripheral", "coronal", "apical"], "12 laminal is crossed out");
+  eq(slotChoices(lam, [doIt, { n: 20, label: "20" }], 2, profileBase([], cardFor, uni)).ok.map((c) => c.label), ["peripheral", "coronal"], "20 apical and laminal are crossed out");
+  T(profileBase([entryOf(byName("Non-Vocalic Nucleus"), [9])], cardFor, uni).clashes.some((c) => /phoneme table has only 7/.test(c.text)), "a saved deck over the table's limit shows a clash");
+  eq(tableTotalRoom("minor-places"), 11, "minor places on the chart");
+  eq(tableTotalRoom("vowel-open-cells"), 14, "the most open vowel cells"); }
 // Which cards the chart reads: all of the inventory cards, nothing else.
 const lang = cards.filter((c) => !c.modifier && !c.curse), inv = lang.filter((c) => /inventory/i.test(c.category));
 eq([lang.length, inv.length], [93, 55], "language and inventory cards");
@@ -336,6 +366,6 @@ for (const { deck, when } of chartDecks) {
 if (!WHY) for (const [k, n] of [...noChart].sort((x, y) => y[1] - x[1])) console.log("!! no chart found" + (n > 1 ? " (" + n + "x)" : "") + ": " + k);
 const statLine = (w) => { const x = chartStats[w]; return w + " " + x.none + " of " + x.tried + " (" + x.plainNone + " of " + x.plainTried + " without curses)"; };
 console.log(\`Chart: \${chartTests} tests, \${chartFails} failed. Solver: \${chartNone} of \${chartTried} decks with no chart found: \${statLine("at the card count")}, \${statLine("at the end")}. Slowest: \${chartWorst} ms.\`);
-console.log(\`Profile: ${GAMES} games, \${keptN} cards kept (\${mods.cursedKept} cursed), \${crossed} values crossed out, \${forced} set without a roll, \${bad} clashes reached a deck, \${stuck} cards stuck. Set-aside checks: \${Object.entries(asideKinds).map(([k, n]) => k + " " + n).join(", ") || "none"}. Game layer: \${mods.tokens} tokens taken, \${mods.gaveUp} given up at the cap, \${mods.changed} kept cards changed, \${mods.curses} curses taken, \${mods.ended} ran out, \${mods.cleansed} cleansed. Slowest pile check: \${worst} ms.\`);
+console.log(\`Profile: ${GAMES} games, \${keptN} cards kept (\${mods.cursedKept} cursed), \${crossed} values crossed out, \${forced} set without a roll, \${bad} clashes reached a deck, \${stuck} cards stuck, \${orphaned} checks with a kept card missing its prerequisite. Set-aside checks: \${Object.entries(asideKinds).map(([k, n]) => k + " " + n).join(", ") || "none"}. Game layer: \${mods.tokens} tokens taken, \${mods.gaveUp} given up at the cap, \${mods.changed} kept cards changed, \${mods.curses} curses taken, \${mods.ended} ran out, \${mods.cleansed} cleansed. Slowest pile check: \${worst} ms.\`);
 `;
 new Function(harness)();

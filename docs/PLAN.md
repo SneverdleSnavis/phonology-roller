@@ -13,7 +13,7 @@ As of 2026-11-06 (Phases 1 to 7 built; Phase 8, motion and sound, has sessions 1
 - **Phase 5, done:** 21 new cards (93 in all): two gap cards, templates for syllable size, codas and hiatus, four tone cards, rule-interaction and morphology cards, and cards for each coverage gap. Extrametricality now waits for a foot-based stress system. The new card wording is a first draft for the user to reword. Details and the new interpretations are in "Phase 5 as built".
 - **Phase 6, done:** 3 modifier cards (96 in all): Re-roll, Flip and Free pick, marked with a new `modifier=` tag. Re-roll and Flip change a kept card, checked against the deck without it, and save over the old entry with a note of what it said before. Free pick gives a token for choosing the next option yourself. Consonant harmony now has a `[do/don't]`. Details and the interpretations behind them are in "Phase 6 as built".
 - **Phase 8, in progress:** motion and sound. The user chose arcade-style effects, a full sound set on by default, big curse moments, and flourishes for rare outcomes, the top face and deck milestones. Sessions 1 to 5 of 6 are done and on the [preview page](https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv). See "Motion and sound".
-- **Phase 9, in progress:** the phonology build phase, where the player builds the phoneme chart their cards describe. Session 1, the chart logic with no interface yet, is done. It found that about 1 deck in 10 at 12 cards has no possible chart, which needs a decision before the build phase ships. See "Session 1 as built" under "Phonology build phase (Phase 9)".
+- **Phase 9, in progress:** the phonology build phase, where the player builds the phoneme chart their cards describe. Session 1, the chart logic with no interface yet, is done. It found decks with no possible chart. The pile now crosses out numbers the table can't reach, and Finish anyway will cover the rest. The definition of a symmetrical set still needs the user's check. See "Session 1 as built" under "Phonology build phase (Phase 9)".
 - **Next step:** build Phase 9 one session at a time, starting with the first session not marked done under "Sessions" in "Phonology build phase (Phase 9)". Each session republishes the preview page. Phase 8 session 6 (going live) and the other open items are saved under "Parked for later" until the user returns to them.
 
 ## Summary
@@ -285,6 +285,7 @@ Phase 9 adds the game's second half: after enough kept cards, the player builds 
 - **Sounds that break a card:** the sound still locks in and the card shows as broken, with the reason. Sounds that would break a card are dimmed in the IPA chart and search as a warning. The player can't finish while anything is broken.
 - **Cards the chart can't settle:** stress, tone, phonotactics, sound rules and morphology cards stay in the hand, marked "for later". They don't block finishing, and later phases can settle them.
 - **Finishing:** Finish opens when every chart card is settled and nothing is broken. It shows the final chart and a summary to copy as text.
+- **Finish anyway:** the player can also finish with cards still unsettled, since some decks have no possible chart. It's built in session 6. Proposal: it's always offered and lists the unsettled cards first, because the solver can't prove a deck has no chart.
 - **Card count:** 12 kept cards for now, set by one constant (`BUILD_AT`). It may tie in with the parked question about a fixed challenge size.
 - **Settled cards:** they fade and tuck to the bottom of the hand for now, kept in one CSS class so the look is easy to swap.
 - **Natural classes:** the classes stick to categories established by phonetics. Trills and taps are not approximants.
@@ -382,7 +383,7 @@ The other 55 language cards are in the Consonant Inventory, Vowel Inventory and 
 
 | Cards | Proposed ruling |
 | --- | --- |
-| Place symmetry, Manner symmetry, Vowel height symmetry, Vowel backness symmetry, Vowel feature symmetry | Settled when that line has the same shape as another line: "a symmetrical set of velar" fills the same rows as another column. |
+| Place symmetry, Manner symmetry, Vowel height symmetry, Vowel backness symmetry, Vowel feature symmetry | Settled when the line holds a full set, with every row holding the same series of sounds. Voiced and voiceless velar stops with voiced and voiceless velar fricatives is symmetrical, and leaving any of them out isn't. See "Session 1 as built" for what's scanned. |
 | Consonant open cells, Vowel open cells | An open cell is an empty cell where a row and a column in use cross, on the chart as displayed. So merging can change the count, which makes it a real choice. Confirmed by the user. |
 | Place neutralization, Manner neutralization | Settled when that place or manner is present, as the profile already reads them. The environment itself is for later. |
 | Phoneme neutralization, Marginal phonemes | For later in this version. |
@@ -419,7 +420,7 @@ Phase 9 is built over six sessions, on the same preview page as Phase 8. Each on
 | 3. Adding sounds | The collapsible IPA chart, PHOIBLE search, dragging with lock-in, tap to add, removing a sound. Dimmed sounds with reasons. | New palette and drag code | Not started |
 | 4. The hand | Overlapping cards with hover, live statuses, settled cards fading and tucking to the bottom, and placed counts in the profile panel. First full playable loop. | New hand render, `renderProfile` | Not started |
 | 5. Combining | Header dragging, valid targets lighting up, snap-back with a reason, named merged lines, splitting, the "Combine with" menu, open cells. | Chart render, drag code | Not started |
-| 6. Finish and polish | The Finish screen and copy as text, sounds and effects for lock-in and settling, phone layout, and the user's fixes from playing. | New finish screen, effects | Not started |
+| 6. Finish and polish | The Finish screen, Finish anyway and copy as text, sounds and effects for lock-in and settling, phone layout, and the user's fixes from playing. | New finish screen, effects | Not started |
 
 **Every session:** run `node scripts/check-cards.js`, do one headless Playwright run with effects on, effects off and reduced motion, then commit, republish the preview page and mark the status in both copies of the plan.
 
@@ -429,34 +430,43 @@ Phase 9 is built over six sessions, on the same preview page as Phase 8. Each on
 
 The chart section sits before the Dice marker, with no interface yet: `CHART_LINES`, `CHART_CLASSES`, `mergeCheck`, `chartLayout`, `chartFacts`, `chartGoals`, `deckStatus` and `solveChart`. `check-cards.js` adds 1008 fixed tests, all passing, and tries to solve each random deck. Adding `why` as its last argument cuts each unsolved deck down to the fewest cards that still have no chart.
 
-**About 1 deck in 10 at 12 cards has no chart.** The solver found none for 12 of 100 decks at the card count (6 of 60 without curses) and 39 of 100 at the end of a game (7 of 32 without curses). The solver can miss a chart, so these are upper bounds, but the causes below are real dead ends. The player could never reach Finish with such a deck.
+**About 1 deck in 15 at 12 cards has no chart found.** With the table limits in place, the solver found none for 10 of 150 decks at the card count (6 of 87 without curses) and 40 of 150 at the end of a game (13 of 45 without curses). The solver can miss a chart, so these are upper bounds. Don't include back with 7 open vowel cells, for one, was solved only at higher effort.
 
 | Cause | Example | Share |
 | --- | --- | --- |
-| The table has too few sounds | Non-Vocalic Nucleus rolls 8 to 10, and the table has 7 syllabic consonants. Laminal can ask for 20, and the table has 11. | About half, nearly all Non-Vocalic Nucleus |
+| The table has too few sounds | Non-Vocalic Nucleus rolls 8 to 10, and the table has 7 syllabic consonants. Laminal can ask for 20, and the table has 11. | Fixed: the pile crosses these numbers out |
 | Cards add up past a count | 4 front rounded vowels plus a mandated /ɞ/ with Vowel Count 4 | Common at the end of a game |
-| The shape of a chart | 1 vowel with any open vowel cells. Place symmetry with 1 minor place. | Some |
+| The shape of a chart | 1 vowel with any open vowel cells. At most 1 back vowel with a symmetrical set of back vowels, since a set takes at least 2 sounds. | Some |
 | A vowel feature set with no match in the table | /ʉ/ with a symmetrical set of phonation types | A few |
 | "Dorsal" as a group | Don't include dorsal with a mandated /ŋm/ | A few |
 
-The profile can't see any of these, because it compares each number on its own. Nothing was changed to fix them: the card data is the user's, and the fix is the user's choice (see "Open questions").
+**Table limits (decided by the user).** A card can't ask for more sounds than the table has, so those numbers are crossed out and the die shrinks, as with any clash. Non-Vocalic Nucleus stops at 7 and laminal at 11. Totals have limits too: 11 minor places, 5 major places and 14 open vowel cells. A saved deck already over a limit shows a clash in the panel.
+
+The profile can't see the other causes, because it compares each number on its own. They stay until the player uses Finish anyway.
 
 **Rulings made in this session, for the user to check:**
 
 - Frequency cards are floors: "Include 5 phonemes represented by 6% or more" means at least 5, like "Include 5 velar". An exact reading would leave most decks with all three frequency cards with no chart.
 - Velar + uvular is named dorsal, not peripheral, though peripheral is the smaller class. This is a second exception to the smallest-class rule, beside liquid.
 - A voicing distinction counts consonants that have a partner differing only in voicing, so /pʰ/ and /bʱ/ aren't a pair.
-- "Don't include a symmetrical set of velar" is broken when the velar line matches another line. The profile records this card without checking it, so this is new.
+- A symmetrical set is a full grid inside one line: every row the line uses holds the same series of sounds. The user corrected the first version, which compared one line with another. The user also noted that what gets scanned is the hard part, so these choices are proposals:
+    - A place line scans only its obstruents, so /ŋ/ doesn't stop /k ɡ x ɣ/ from being a full set.
+    - A manner line scans every column in its row, so /p b t/ is missing /d/.
+    - A height or backness line ignores rounding, so /i u/ is a full set, and /i u ĩ/ is missing /ũ/.
+    - A series is everything but place and manner, including aspiration, airstream and secondary articulation, so /kʷ/ asks for /xʷ/.
+    - A set takes at least 2 sounds, and one row is enough, so /k ɡ/ counts and so does /ħ ʕ/.
+- "Don't include a symmetrical set of velar" is broken when the velars form a full set. The profile records this card without checking it, so this is new.
 - Vowel feature symmetry: the vowels with the feature fill the same cells as the vowels without it.
 - Total vowel features: tone isn't on the chart, so a deck that includes tone needs one fewer. Any features the chart can't show are left to tone.
 - Apical and laminal count sounds written with those marks. Non-vocalic nuclei count sounds with the syllabic mark.
 - Open cells that are off show as waiting, never broken, since more sounds or a merge can fix them.
 - Minor places follow the profile, so alveolo-palatal counts as palatal and dorsal adds no place of its own.
 
-**An older problem it turned up:** on the last commit, `check-cards.js` also reports clashes of the "needs tone" or "needs a voicing distinction" kind in larger runs (22 in 120 games). A token changes a kept card after the pile was checked. It may be only the order of steps in the script, and hasn't been checked in the game. A default 30-game run can occasionally show one, so its last line may not read 0.
+**An older problem it cleared up:** `check-cards.js` used to report clashes in larger runs, on earlier commits too (22 in 120 games). The script spent a token after picking a card, then filled the card against the old profile. It now checks the card again, as the game does, and 150 games show 0 clashes. A kept card left without its prerequisite after a Re-roll or Flip is allowed, since the panel shows it, so it's counted on its own.
 
 ### More ideas (not decided)
 
+- A new card from the user: "Don't include set symmetry between velars and another set". It would be broken when the velar column has the same shape as another column, which was the first version of the symmetry check.
 - Hovering a card highlights the rows, columns or sounds it's about.
 - Splitting a row by series, such as a separate aspirated stops row.
 - Adding a whole row or column in one action, for very large inventories.
@@ -718,8 +728,9 @@ Saved 2026-11-06 at the user's request, to come back to after Phase 9 or wheneve
 
 ## Open questions
 
-- [ ] Phase 9: what should happen to decks with no possible chart (about 1 in 10 at 12 cards)? Proposal: the pile also crosses out numbers the table can't reach, such as Non-Vocalic Nucleus 8 to 10, which removes about half. For the rest, the build screen offers Finish anyway when no chart can settle a card.
-- [ ] Phase 9: are the rulings under "Session 1 as built" right?
+- [ ] Phase 9: what should a symmetrical set scan, and what should it leave alone? The proposals are under "Session 1 as built".
+- [x] Phase 9: what should happen to decks with no possible chart? Answered: the pile crosses out numbers the table can't reach, and the player can Finish anyway.
+- [x] Phase 9: are the rulings under "Session 1 as built" right? Answered: yes, except the symmetrical set, which is now a full set inside one line.
 - [ ] Phase 9: are the proposed rulings right for the other 10 cards that need one (symmetry, neutralization, marginal phonemes, diphthongs)? They stand as proposed until the user says otherwise.
 - [x] Phase 9: how many kept cards start the build phase? Answered: 12 for now.
 - [x] Phase 9: how does a settled card look? Answered: it fades and tucks to the bottom of the hand, for now.
