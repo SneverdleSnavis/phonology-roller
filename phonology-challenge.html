@@ -1729,7 +1729,7 @@ function phonemeWrites(sym, src) {
   if (p.aspirated) add("special:aspirated");
   if (p.prenasalized) add("special:prenasalization");
   if (p.sibilant && p.manner === "fricative") add("special:sibilant fricative");
-  if (p.manner === "approximant" && !p.lateral && p.places.some((x) => x === "palatal" || x === "velar")) add("special:semivowels");
+  if (isGlide(p)) add("special:semivowels");
   if (p.long) add("quantity");
   const c = cellOf(p);
   if (c) add("cell:" + c);
@@ -2295,6 +2295,538 @@ function entryCard(e, cardFor) {
 function rarestFirst(cands) {
   const band = (c) => { const p = phonemeInfo(c.sym); return p ? ["rare", "uncommon", "common"].indexOf(p.band) : 3; };
   return [0, 1, 2, 3].flatMap((b) => shuffle(cands.filter((c) => band(c) === b)));
+}
+
+/* ---------- Phoneme chart ----------
+   Phase 9: the player builds the chart their kept cards describe. A chart is { sounds: [symbols], merges: { cols,
+   rows, vrows, vcols } }, where each merge is a list of lines shown as one. Only lines with a sound in them show.
+   Merges change the display, not the facts: a sound keeps its real place and manner, and only open cells are
+   counted on the chart as displayed. A kept card's status (waiting, settled, broken or for later) is worked out
+   from the deck and the chart, and never stored. solveChart looks for a chart that settles a whole deck. */
+const BUILD_AT = 12; // Kept cards before the build phase is offered.
+const CHART_LINES = {
+  cols: ["bilabial", "labiodental", "dental", "alveolar", "postalveolar", "retroflex", "alveolo-palatal", "palatal", "labial-palatal", "velar", "labial-velar", "uvular", "pharyngeal", "epiglottal", "glottal"],
+  rows: ["plosive", "nasal", "trill", "tap", "fricative", "lateral fricative", "affricate", "lateral affricate", "glide", "approximant", "lateral approximant", "lateral tap", "click"],
+  vrows: HEIGHTS,
+  vcols: BACKS,
+};
+// Natural classes a merged line can be named after. The classes stick to categories established by phonetics.
+const CHART_CLASSES = {
+  cols: [
+    ["labial", ["bilabial", "labiodental", "labial-velar", "labial-palatal"]],
+    ["denti-alveolar", ["dental", "alveolar"]],
+    ["coronal", ["dental", "alveolar", "postalveolar", "retroflex"]],
+    ["palato-alveolar", ["postalveolar", "alveolo-palatal"]],
+    ["palatal", ["postalveolar", "alveolo-palatal", "palatal", "labial-palatal"]],
+    ["velar", ["velar", "labial-velar"]],
+    ["dorsal", ["alveolo-palatal", "palatal", "velar", "uvular", "labial-velar", "labial-palatal"]],
+    ["laryngeal", ["pharyngeal", "epiglottal", "glottal"]],
+    ["guttural", ["uvular", "pharyngeal", "epiglottal", "glottal"]],
+    ["peripheral", ["bilabial", "labiodental", "velar", "uvular"]],
+  ],
+  rows: [
+    ["stop", ["plosive", "affricate", "lateral affricate"]],
+    ["occlusive", ["plosive", "affricate", "lateral affricate", "nasal"]],
+    ["fricative", ["fricative", "lateral fricative"]],
+    ["affricate", ["affricate", "lateral affricate"]],
+    ["obstruent", ["plosive", "affricate", "lateral affricate", "fricative", "lateral fricative"]],
+    ["continuant", ["fricative", "lateral fricative", "approximant", "glide", "lateral approximant"]],
+    ["rhotic", ["trill", "tap"]],
+    ["liquid", ["trill", "tap", "lateral tap", "approximant", "lateral approximant"]],
+    ["approximant", ["glide", "approximant", "lateral approximant"]],
+    ["sonorant", ["nasal", "glide", "approximant", "lateral approximant", "trill", "tap", "lateral tap"]],
+  ],
+  vrows: [
+    ["high", ["close", "near-close"]],
+    ["mid", ["close-mid", "mid", "open-mid"]],
+    ["low", ["near-open", "open"]],
+    ["non-low", ["close", "near-close", "close-mid", "mid", "open-mid"]],
+  ],
+  vcols: [
+    ["non-back", ["front", "central"]],
+    ["non-front", ["central", "back"]],
+  ],
+};
+// A merge takes the name of the smallest class that fits, and the first in the table on a tie. These pairs are the
+// exceptions: velar and uvular are dorsal, though peripheral is smaller, and two approximant rows make a liquid.
+const CLASS_PREFER = { cols: { "velar+uvular": "dorsal" }, rows: { "approximant+lateral approximant": "liquid" }, vrows: {}, vcols: {} };
+function lineOrder(axis, lines) { return lines.slice().sort((x, y) => CHART_LINES[axis].indexOf(x) - CHART_LINES[axis].indexOf(y)); }
+function classFor(axis, lines) {
+  const prefer = CLASS_PREFER[axis][lineOrder(axis, lines).join("+")];
+  if (prefer) return prefer;
+  let best = null;
+  for (const c of CHART_CLASSES[axis]) if (lines.every((l) => c[1].includes(l)) && (!best || c[1].length < best[1].length)) best = c;
+  return best ? best[0] : null;
+}
+const newChart = () => ({ sounds: [], merges: { cols: [], rows: [], vrows: [], vcols: [] } });
+// A chart as read from storage: unknown sounds and merges that no longer fit a class are dropped.
+function cleanChart(raw) {
+  const out = newChart();
+  if (!raw || typeof raw !== "object") return out;
+  out.sounds = [...new Set(Array.isArray(raw.sounds) ? raw.sounds : [])].filter((s) => typeof s === "string" && describePhoneme(s));
+  for (const axis of Object.keys(out.merges)) {
+    const seen = new Set(), list = raw.merges && Array.isArray(raw.merges[axis]) ? raw.merges[axis] : [];
+    for (const g of list) {
+      if (!Array.isArray(g) || g.length < 2 || g.some((l) => !CHART_LINES[axis].includes(l) || seen.has(l)) || !classFor(axis, g)) continue;
+      g.forEach((l) => seen.add(l));
+      out.merges[axis].push(lineOrder(axis, g));
+    }
+  }
+  return out;
+}
+const lineGroup = (chart, axis, line) => chart.merges[axis].find((g) => g.includes(line)) || [line];
+const lineTitle = (axis, lines) => (lines.length > 1 ? classFor(axis, lines) : lines[0]);
+// Can the lines holding a and b be shown as one? Returns { ok, name, lines }, or { ok: false, reason }.
+function mergeCheck(chart, axis, a, b) {
+  const ga = lineGroup(chart, axis, a), gb = lineGroup(chart, axis, b);
+  if (ga === gb || a === b) return { ok: false, reason: "That’s the same line." };
+  if (ga.includes("click") || gb.includes("click")) return { ok: false, reason: "Clicks don’t combine with anything." };
+  const lines = lineOrder(axis, ga.concat(gb)), name = classFor(axis, lines);
+  if (!name) return { ok: false, reason: `${upperLead(lineTitle(axis, ga))} and ${lineTitle(axis, gb)} don’t form a natural class.` };
+  return { ok: true, name, lines };
+}
+// The chart with those lines merged, or split apart again. Neither changes the chart it's given.
+function mergeChart(chart, axis, a, b) {
+  const m = mergeCheck(chart, axis, a, b);
+  if (!m.ok) return chart;
+  const ga = lineGroup(chart, axis, a), gb = lineGroup(chart, axis, b);
+  return { ...chart, merges: { ...chart.merges, [axis]: chart.merges[axis].filter((g) => g !== ga && g !== gb).concat([m.lines]) } };
+}
+function splitChart(chart, axis, line) {
+  return { ...chart, merges: { ...chart.merges, [axis]: chart.merges[axis].filter((g) => !g.includes(line)) } };
+}
+// Semivowels: the profile counts these as approximants, and the chart gives them their own row.
+function isGlide(p) { return p.manner === "approximant" && !p.lateral && p.places.some((x) => x === "palatal" || x === "velar"); }
+function chartRow(p) {
+  if (p.manner === "click") return "click";
+  if (p.lateral) return "lateral " + p.manner;
+  return isGlide(p) ? "glide" : p.manner;
+}
+// The row and column a sound belongs in. Vowels go by height and backness on the vowel chart.
+function chartSpot(p) {
+  return p.cls === "vowel" ? { vowel: true, col: p.back, row: p.height } : { vowel: false, col: placeName(p.places), row: chartRow(p) };
+}
+// A sound with nothing extra on it, like /t/ or /a/. Anything else follows the plain sounds in its cell.
+function plainSound(p) {
+  if (p.cls === "vowel") return !!cellOf(p);
+  return (p.airstream === "pulmonic" || p.airstream === "click") && !p.secondary.length && !p.nasalClick && !p.affricated &&
+    !["aspirated", "breathy", "creaky", "long", "halfLong", "syllabic", "apical", "laminal", "preaspirated", "preglottalized", "prenasalized", "nasalized", "fortis", "lenis", "fronted", "backed"].some((k) => p[k]);
+}
+// Inside a cell: voiceless left, voiced right (unrounded left, rounded right), then modified sounds, most common first.
+function cellSort(syms) {
+  const rank = (s) => {
+    const p = phonemeInfo(s) || describePhoneme(s);
+    return [plainSound(p) ? 0 : 1, (p.cls === "vowel" ? p.rounded : p.voiced) ? 1 : 0, -(p.pct || 0)];
+  };
+  return syms.map((s) => [rank(s), s]).sort(([a, x], [b, y]) => a[0] - b[0] || (a[0] ? a[2] - b[2] || a[1] - b[1] : a[1] - b[1]) || x.localeCompare(y)).map(([, s]) => s);
+}
+// The lines to show on one axis: every merge or single line with a sound in it. A merged line sits where its first
+// line would, even if that line has no sounds.
+function shownLines(chart, axis, used) {
+  const out = [], done = new Set();
+  for (const line of CHART_LINES[axis]) {
+    if (done.has(line)) continue;
+    const g = lineGroup(chart, axis, line);
+    g.forEach((l) => done.add(l));
+    if (g.some((l) => used.has(l))) out.push({ id: g.join("+"), name: lineTitle(axis, g), lines: g });
+  }
+  return out;
+}
+// One chart (consonants or vowels) as displayed. An open cell is an empty cell where a row and a column in use cross.
+function layoutPart(chart, colAxis, rowAxis, spots) {
+  const cols = shownLines(chart, colAxis, new Set(spots.map((x) => x.col)));
+  const rows = shownLines(chart, rowAxis, new Set(spots.map((x) => x.row)));
+  const colOf = new Map(), rowOf = new Map();
+  cols.forEach((c) => c.lines.forEach((l) => colOf.set(l, c.id)));
+  rows.forEach((r) => r.lines.forEach((l) => rowOf.set(l, r.id)));
+  const cells = new Map();
+  for (const x of spots) {
+    const k = colOf.get(x.col) + "|" + rowOf.get(x.row);
+    if (cells.has(k)) cells.get(k).push(x.sym); else cells.set(k, [x.sym]);
+  }
+  return { cols, rows, cells, open: cols.length * rows.length - cells.size };
+}
+function chartLayout(chart) {
+  const cons = [], vows = [];
+  for (const sym of chart.sounds) {
+    const p = phonemeInfo(sym) || describePhoneme(sym);
+    if (!p) continue;
+    const spot = chartSpot(p);
+    (spot.vowel ? vows : cons).push({ sym, col: spot.col, row: spot.row });
+  }
+  return { consonants: layoutPart(chart, "cols", "rows", cons), vowels: layoutPart(chart, "vcols", "vrows", vows) };
+}
+// The profile keys a sound counts toward: what phonemeWrites says, plus what only the chart reads.
+const SOUND_GROUPS = { "place:dorsal": ["palatal", "velar", "uvular"], "place category:peripheral": ["bilabial", "labiodental", "velar", "uvular"], "place category:coronal": ["dental", "alveolar", "postalveolar", "retroflex"] };
+const soundKeyCache = new Map();
+function soundKeys(sym) {
+  if (soundKeyCache.has(sym)) return soundKeyCache.get(sym);
+  const keys = new Set(), p = phonemeInfo(sym) || describePhoneme(sym);
+  if (p) {
+    phonemeWrites(sym, {}).forEach((w) => { if (w.key) keys.add(w.key); });
+    if (p.long) keys.add("quantity");
+    if (p.apical) keys.add("place category:apical");
+    if (p.laminal) keys.add("place category:laminal");
+    if (p.cls === "consonant") for (const [k, places] of Object.entries(SOUND_GROUPS)) if (p.places.some((x) => places.includes(PLACE_OF[x] || x))) keys.add(k);
+  }
+  const out = [...keys];
+  soundKeyCache.set(sym, out);
+  return out;
+}
+// Two consonants alike except for voicing make a voicing pair. Their names differ only in that word.
+const pairCache = new Map();
+function pairKey(p) {
+  if (!pairCache.has(p.sym)) pairCache.set(p.sym, p.name.replace(/(^| )(voiced|voiceless) /, "$1"));
+  return pairCache.get(p.sym);
+}
+// Everything the card checks read from a chart: which sounds count toward each key, and each total.
+const VOWEL_FEATURES = ["vfeature:nasality", "vfeature:phonation type", "vfeature:length"];
+function chartFacts(chart, noLayout) {
+  const has = new Set(chart.sounds), byKey = new Map(), pairs = new Map();
+  const totals = { consonants: 0, vowels: 0, "common-phonemes": 0, "uncommon-phonemes": 0, "rare-phonemes": 0, "syllabic-consonants": 0 };
+  for (const sym of chart.sounds) {
+    const p = phonemeInfo(sym) || describePhoneme(sym);
+    if (!p) continue;
+    totals[p.cls === "vowel" ? "vowels" : "consonants"]++;
+    if (p.band) totals[p.band + "-phonemes"]++;
+    if (p.syllabic) totals["syllabic-consonants"]++;
+    for (const k of soundKeys(sym)) { const l = byKey.get(k); if (l) l.push(sym); else byKey.set(k, [sym]); }
+    if (p.cls === "consonant") {
+      const k = pairKey(p);
+      let g = pairs.get(k);
+      if (!g) pairs.set(k, (g = { voiced: [], voiceless: [] }));
+      g[p.voiced ? "voiced" : "voiceless"].push(sym);
+    }
+  }
+  const paired = [];
+  for (const g of pairs.values()) if (g.voiced.length && g.voiceless.length) paired.push(...g.voiced, ...g.voiceless);
+  if (paired.length) byKey.set("voicing", paired);
+  const layout = noLayout ? null : chartLayout(chart);
+  // Minor places are real places, so "dorsal", which only groups others, doesn't add one.
+  totals["minor-places"] = [...byKey.keys()].filter((k) => k.startsWith("place:") && k !== "place:dorsal").length;
+  totals["major-places"] = Object.values(MAJOR_PLACES).filter((ps) => ps.some((x) => x !== "dorsal" && byKey.has("place:" + x))).length;
+  totals["vowel-features"] = VOWEL_FEATURES.filter((k) => byKey.has(k)).length;
+  if (layout) { totals["consonant-open-cells"] = layout.consonants.open; totals["vowel-open-cells"] = layout.vowels.open; }
+  return { chart, has, byKey, totals, layout };
+}
+// Every key some sound in the table counts toward. Any other key, like tone, is one the chart can't settle.
+const chartKeySet = (() => {
+  let set = null;
+  return () => {
+    if (!set) { set = new Set(["voicing"]); for (const p of phonemes()) soundKeys(p.sym).forEach((k) => set.add(k)); }
+    return set;
+  };
+})();
+const CHART_TOTALS = new Set(["consonants", "vowels", "common-phonemes", "uncommon-phonemes", "rare-phonemes", "syllabic-consonants", "minor-places", "major-places", "vowel-features", "consonant-open-cells", "vowel-open-cells"]);
+// "Include 5 phonemes represented by 6% or more" asks for at least 5, like "Include 5 velar".
+const FLOOR_TOTALS = new Set(["common-phonemes", "uncommon-phonemes", "rare-phonemes"]);
+// Open cells go up and down as sounds arrive, so being off is never a sound going against the card.
+const SWINGING_TOTALS = new Set(["consonant-open-cells", "vowel-open-cells"]);
+// What each kept card asks of a chart. A card that can't be settled by a chart has later: true.
+function chartGoals(entries, cardFor) {
+  const { keys } = profileBase(entries, cardFor).prof;
+  const shut = (k) => keys.has(k) && keys.get(k).max === 0;
+  const toneIn = keys.has("vfeature:tone") && keys.get("vfeature:tone").need >= 1;
+  // Features a chart can still show. Length needs a quantity distinction, so ruling that out rules length out too.
+  const chartable = VOWEL_FEATURES.filter((k) => !shut(k) && !(k === "vfeature:length" && shut("quantity"))).length;
+  return entries.map((e) => {
+    const card = entryCard(e, cardFor);
+    const tags = (card && card.name === e.name ? card.tags : e.tags) || {};
+    const inventory = /inventory/i.test(e.category || (card && card.category) || "");
+    const mandates = (e.phonemes || []).map((sym) => ({ mandate: sym }));
+    if (!inventory || !Array.isArray(e.rolled) || !(tags.effect || tags.counts || tags.feature)) return { entry: e, asks: mandates, later: !mandates.length };
+    const asks = cardWrites(tags, e.rolled, { id: e.id, name: e.name }).filter((w) => w.key || w.total).map((w) => {
+      if (w.total !== "vowel-features") return w;
+      // Tone isn't on the chart, so a deck that includes tone needs one feature fewer there, and any the chart can't
+      // show are left to tone.
+      const want = Math.min(toneIn ? w.min - 1 : w.min, chartable);
+      return { ...w, min: want, max: want };
+    });
+    return { entry: e, asks: asks.concat(mandates), later: false };
+  });
+}
+// How far a line's shape is from the closest other line: 0 means it has the same shape as one.
+const LINE_SHAPE = {
+  place: (p) => chartRow(p), manner: (p) => placeName(p.places), height: (p) => p.back, backness: (p) => p.height,
+};
+const shapeOf = (syms, f) => new Set(syms.map((s) => f(phonemeInfo(s) || describePhoneme(s))));
+const shapeGap = (a, b) => { let n = 0; a.forEach((x) => { if (!b.has(x)) n++; }); b.forEach((x) => { if (!a.has(x)) n++; }); return n; };
+function symmetryOff(key, facts) {
+  const own = facts.byKey.get(key) || [];
+  if (!own.length) return 2;
+  const [area] = splitKey(key);
+  // A vowel feature's set has to fill the same cells as the vowels without the feature.
+  if (area === "vfeature") {
+    const cell = (p) => p.height + " " + p.back;
+    const rest = [...facts.has].filter((s) => { const p = phonemeInfo(s) || describePhoneme(s); return p && p.cls === "vowel" && !own.includes(s); });
+    return rest.length ? shapeGap(shapeOf(own, cell), shapeOf(rest, cell)) : 1;
+  }
+  const f = LINE_SHAPE[area], shape = shapeOf(own, f);
+  let best = shape.size + 1;
+  for (const [k, syms] of facts.byKey) {
+    // Lines that share a sound (dorsal and velar, or lateral and approximant) aren't two separate lines.
+    if (k === key || !k.startsWith(area + ":") || syms.some((s) => own.includes(s))) continue;
+    best = Math.min(best, shapeGap(shape, shapeOf(syms, f)));
+  }
+  return best;
+}
+// Where one ask stands: its state (settled, waiting, broken or later), and off, how far it is from settled.
+function askState(a, facts) {
+  if (a.mandate) return facts.has.has(a.mandate) ? { state: "settled", off: 0 } : { state: "waiting", off: 1 };
+  if (a.total) {
+    if (!CHART_TOTALS.has(a.total)) return { state: "later", off: 0 };
+    const have = facts.totals[a.total], max = FLOOR_TOTALS.has(a.total) ? Infinity : a.max;
+    if (have > max) return { state: SWINGING_TOTALS.has(a.total) ? "waiting" : "broken", off: have - max, have };
+    if (have < a.min) return { state: "waiting", off: a.min - have, have };
+    return { state: "settled", off: 0, have };
+  }
+  if (!chartKeySet().has(a.key)) return { state: a.max != null ? "settled" : "later", off: 0 };
+  const syms = facts.byKey.get(a.key) || [], have = syms.length;
+  if (a.max != null && have > a.max) return { state: "broken", off: have - a.max, have, who: syms };
+  if (a.flag === "not symmetric" && have && !symmetryOff(a.key, facts)) return { state: "broken", off: 1, have, who: syms, symmetric: true };
+  if (a.min != null && have < a.min) return { state: "waiting", off: a.min - have + (a.flag === "symmetric" ? 1 : 0), have };
+  if (a.flag === "symmetric") { const off = symmetryOff(a.key, facts); if (off) return { state: "waiting", off, have, symmetric: true }; }
+  return { state: "settled", off: 0, have };
+}
+const CHART_LABELS = {
+  voicing: "consonants in a voicing pair", quantity: "long sounds", "special:prenasalization": "prenasalized consonants",
+  "vfeature:nasality": "nasal vowels", "vfeature:phonation type": "vowels with a phonation type", "vfeature:length": "long vowels",
+};
+const askLabel = (key) => CHART_LABELS[key] || keyLabel(key);
+function symList(syms) {
+  const shown = syms.slice(0, 3).map((s) => `/${s}/`);
+  return syms.length > 3 ? `${shown.join(", ")} and ${syms.length - 3} more` : shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}` : shown[0] || "";
+}
+// The reason shown on a card that isn't settled.
+function askText(a, r) {
+  if (a.mandate) return `/${a.mandate}/ isn’t on the chart yet.`;
+  if (a.total) {
+    const label = countLabel(a.total);
+    if (r.have > a.max) return `${r.have} ${label} on the chart, and this card asks for ${a.max}.`;
+    return `${r.have} of ${countPhrase(label, a.min)} on the chart.`;
+  }
+  const label = askLabel(a.key), [area] = splitKey(a.key);
+  if (r.state === "broken" && r.symmetric) return `This card asks for no symmetrical set of ${label}, and they match another line.`;
+  if (r.symmetric) return `The ${label} don’t match another line yet.`;
+  if (r.state === "broken" && a.max === 0) return `${area === "cell" ? "This card leaves out" : "This card rules out"} ${label}, and ${symList(r.who)} ${r.who.length > 1 ? "are" : "is"} on the chart.`;
+  if (r.state === "broken") return `${r.have} ${label} on the chart, and this card allows ${a.min === a.max ? "exactly" : "at most"} ${a.max}.`;
+  return `${r.have} of ${countPhrase(label, a.min)} on the chart.`;
+}
+const STATUS_RANK = ["broken", "waiting", "later", "settled"];
+function goalStatus(goal, facts) {
+  if (goal.later) return { id: goal.entry.id, status: "later", why: "For later: a chart can’t settle this." };
+  const parts = goal.asks.map((a) => ({ a, r: askState(a, facts) }));
+  const status = STATUS_RANK.find((s) => parts.some((x) => x.r.state === s)) || "settled";
+  const why = status === "later" ? "For later: a chart can’t settle this."
+    : parts.filter((x) => x.r.state === status && status !== "settled").map((x) => askText(x.a, x.r)).join(" ");
+  return { id: goal.entry.id, status, why };
+}
+// Every kept card's status against a chart. ready means nothing is waiting or broken, so the build can finish.
+function deckStatus(entries, cardFor, chart, goals) {
+  const facts = chartFacts(chart);
+  const cards = (goals || chartGoals(entries, cardFor)).map((g) => goalStatus(g, facts));
+  const count = (s) => cards.filter((c) => c.status === s).length;
+  return { cards, facts, waiting: count("waiting"), settled: count("settled"), broken: count("broken"), later: count("later"), ready: !count("waiting") && !count("broken") };
+}
+/* Looks for a chart that settles a deck, by local search: start from the mandated sounds and the size the deck asks
+   for, then keep picking something unsettled and trying sounds that would help. Finding nothing doesn't prove there's
+   no chart, so a deck it can't solve is worth a look. Random is fine here: this is a check, not a roll. */
+const pickFrom = (list) => list[Math.floor(Math.random() * list.length)];
+const sampleFrom = (list, n) => { if (list.length <= n) return list.slice(); const out = new Set(); while (out.size < n) out.add(pickFrom(list)); return [...out]; };
+let tablePools = null;
+function chartPools() {
+  if (tablePools) return tablePools;
+  const byKey = new Map(), table = phonemes();
+  for (const p of table) for (const k of soundKeys(p.sym)) { if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(p.sym); }
+  const groups = new Map();
+  for (const p of table) if (p.cls === "consonant") { const k = pairKey(p); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); }
+  const partners = new Map();
+  for (const g of groups.values()) for (const p of g) { const o = g.filter((x) => x.voiced !== p.voiced).map((x) => x.sym); if (o.length) partners.set(p.sym, o); }
+  const syms = (f) => table.filter(f).map((p) => p.sym);
+  tablePools = { byKey, partners, consonants: syms((p) => p.cls === "consonant"), vowels: syms((p) => p.cls === "vowel"),
+    "common-phonemes": syms((p) => p.band === "common"), "uncommon-phonemes": syms((p) => p.band === "uncommon"), "rare-phonemes": syms((p) => p.band === "rare"),
+    "syllabic-consonants": syms((p) => p.syllabic) };
+  return tablePools;
+}
+// The sounds that could help an unsettled ask: ones to add, and ones to take off.
+function askMoves(a, facts) {
+  const pools = chartPools(), on = (cls) => facts.chart.sounds.filter((s) => (phonemeInfo(s) || describePhoneme(s)).cls === cls);
+  if (a.mandate) return { add: [a.mandate], drop: [] };
+  if (a.total) {
+    if (a.total === "vowels") return { add: pools.vowels, drop: on("vowel") };
+    if (a.total === "vowel-features") return { add: VOWEL_FEATURES.flatMap((k) => pools.byKey.get(k) || []), drop: on("vowel") };
+    if (SWINGING_TOTALS.has(a.total)) {
+      // Too few open: a sound in a new row or column. Too many: a sound in an empty crossing.
+      const v = a.total === "vowel-open-cells", part = v ? facts.layout.vowels : facts.layout.consonants;
+      const lineIds = (lines) => { const m = new Map(); lines.forEach((l) => l.lines.forEach((x) => m.set(x, l.id))); return m; };
+      const cols = lineIds(part.cols), rows = lineIds(part.rows), tooFew = facts.totals[a.total] < a.min;
+      const add = (v ? pools.vowels : pools.consonants).filter((sym) => {
+        const x = chartSpot(phonemeInfo(sym)), c = cols.get(x.col), r = rows.get(x.row);
+        return tooFew ? !c || !r : c && r && !part.cells.has(c + "|" + r);
+      });
+      return { add, drop: on(v ? "vowel" : "consonant") };
+    }
+    if (pools[a.total]) { const inPool = new Set(pools[a.total]); return { add: pools[a.total], drop: facts.chart.sounds.filter((s) => inPool.has(s)) }; }
+    return { add: pools.consonants, drop: on("consonant") };
+  }
+  if (a.key === "voicing") {
+    const add = [];
+    for (const s of facts.chart.sounds) for (const o of pools.partners.get(s) || []) if (!facts.has.has(o)) add.push(o);
+    return { add: add.length ? add : [...pools.partners.keys()], drop: facts.byKey.get("voicing") || [] };
+  }
+  const own = pools.byKey.get(a.key) || [], [area] = splitKey(a.key);
+  if (a.flag === "symmetric") {
+    const inLines = new Set([...facts.byKey.keys()].filter((k) => k.startsWith(area + ":")).flatMap((k) => pools.byKey.get(k) || []).concat(own));
+    return { add: [...inLines], drop: facts.chart.sounds.filter((s) => inLines.has(s)) };
+  }
+  return { add: own, drop: facts.byKey.get(a.key) || [] };
+}
+// A first chart: mandated sounds, then whichever sound helps most with what the deck still needs, without going over
+// any limit, and then enough others to reach the size the deck asks for, staying in the rows and columns in use.
+function seedChart(asks) {
+  const pools = chartPools(), floor = new Map(), cap = new Map(), want = {}, count = new Map(), has = new Set(), totals = { consonants: 0, vowels: 0 };
+  for (const a of asks) {
+    if (a.total) want[a.total] = a;
+    else if (a.key) {
+      if (a.min != null) floor.set(a.key, Math.max(floor.get(a.key) || 0, a.min));
+      if (a.max != null) cap.set(a.key, Math.min(cap.has(a.key) ? cap.get(a.key) : Infinity, a.max));
+    }
+  }
+  const n = (k) => count.get(k) || 0;
+  const isPlace = (k) => k.startsWith("place:") && k !== "place:dorsal";
+  const places = () => [...count.keys()].filter(isPlace);
+  const majors = (keys) => new Set(Object.entries(MAJOR_PLACES).filter(([, ps]) => ps.some((x) => keys.includes("place:" + x))).map(([m]) => m));
+  const needed = [...floor.keys()].filter(isPlace);
+  const pairOn = (p) => (pools.partners.get(p.sym) || []).some((o) => has.has(o));
+  const room = (name) => (want[name] && want[name].max != null ? want[name].max : Infinity);
+  const fits = (p) => {
+    const keys = soundKeys(p.sym), unit = p.cls === "vowel" ? "vowels" : "consonants";
+    if (totals[unit] + 1 > room(unit)) return false;
+    if (keys.some((k) => n(k) + 1 > (cap.has(k) ? cap.get(k) : Infinity))) return false;
+    if (cap.get("voicing") === 0 && pairOn(p)) return false;
+    if (p.syllabic && n("syllabic") + 1 > room("syllabic-consonants")) return false;
+    if (p.cls === "consonant") {
+      const on = places(), fresh = keys.filter((k) => isPlace(k) && !count.has(k));
+      const unmet = needed.filter((k) => !count.has(k) && !fresh.includes(k)).length;
+      if (on.length + fresh.length + unmet > room("minor-places")) return false;
+      if (want["major-places"] && majors(on.concat(fresh, needed)).size > room("major-places")) return false;
+    } else if (want["vowel-features"]) {
+      const on = VOWEL_FEATURES.filter((k) => count.has(k));
+      if (new Set(on.concat(keys.filter((k) => VOWEL_FEATURES.includes(k)))).size > room("vowel-features")) return false;
+    }
+    return true;
+  };
+  const gain = (p) => {
+    const keys = soundKeys(p.sym);
+    let g = 0;
+    for (const k of keys) if (n(k) < (floor.get(k) || 0)) g += 1;
+    if (p.band && want[p.band + "-phonemes"] && n(p.band) < want[p.band + "-phonemes"].min) g += 1;
+    if (p.syllabic && want["syllabic-consonants"] && n("syllabic") < want["syllabic-consonants"].min) g += 1;
+    if (p.cls === "consonant") {
+      if (n("voicing") < (floor.get("voicing") || 0)) g += pairOn(p) ? 2 : pools.partners.has(p.sym) ? 0.25 : 0;
+      const fresh = keys.filter((k) => isPlace(k) && !count.has(k));
+      if (want["minor-places"] && places().length < want["minor-places"].min) g += fresh.length;
+      if (want["major-places"] && majors(places()).size < want["major-places"].min && majors(places().concat(fresh)).size > majors(places()).size) g += 1;
+    } else if (want["vowel-features"] && VOWEL_FEATURES.filter((k) => count.has(k)).length < want["vowel-features"].min && keys.some((k) => VOWEL_FEATURES.includes(k) && !count.has(k))) g += 1;
+    return g;
+  };
+  const place = (p) => {
+    const paired = pairOn(p);
+    has.add(p.sym);
+    totals[p.cls === "vowel" ? "vowels" : "consonants"]++;
+    for (const k of soundKeys(p.sym)) count.set(k, n(k) + 1);
+    if (p.band) count.set(p.band, n(p.band) + 1);
+    if (p.syllabic) count.set("syllabic", n("syllabic") + 1);
+    if (paired) count.set("voicing", n("voicing") + (n("pair:" + pairKey(p)) > 1 ? 1 : 2));
+    if (p.cls === "consonant") count.set("pair:" + pairKey(p), n("pair:" + pairKey(p)) + 1);
+  };
+  for (const a of asks) if (a.mandate && !has.has(a.mandate)) place(phonemeInfo(a.mandate) || describePhoneme(a.mandate));
+  const table = phonemes();
+  for (let guard = 0; guard < 400; guard++) {
+    let best = null, bestScore = 0;
+    for (const p of table) {
+      if (has.has(p.sym) || !fits(p)) continue;
+      const g = gain(p);
+      if (!g) continue;
+      const score = g + Math.random() * 0.1 + (p.pct || 0) / 500;
+      if (score > bestScore) { bestScore = score; best = p; }
+    }
+    if (!best) break;
+    place(best);
+  }
+  // Up to the size asked for, preferring sounds in lines already in use.
+  for (const unit of ["consonants", "vowels"]) {
+    const pool = (unit === "vowels" ? pools.vowels : pools.consonants).map((s) => phonemeInfo(s));
+    while (want[unit] && totals[unit] < want[unit].min) {
+      let best = null, bestScore = -1;
+      for (const p of pool) {
+        if (has.has(p.sym) || !fits(p)) continue;
+        const score = soundKeys(p.sym).filter((k) => /^(place|manner|height|backness):/.test(k) && count.has(k)).length + Math.random();
+        if (score > bestScore) { bestScore = score; best = p; }
+      }
+      if (!best) break;
+      place(best);
+    }
+  }
+  return { ...newChart(), sounds: [...has] };
+}
+function solveChart(entries, cardFor, opts) {
+  const { steps = 150, restarts = 3 } = opts || {};
+  const goals = chartGoals(entries, cardFor), pools = chartPools();
+  const asks = goals.flatMap((g) => (g.later ? [] : g.asks));
+  const fixed = new Set(asks.filter((a) => a.mandate).map((a) => a.mandate));
+  const noLayout = !asks.some((a) => SWINGING_TOTALS.has(a.total));
+  const judge = (chart) => {
+    const facts = chartFacts(chart, noLayout);
+    let off = 0;
+    const unmet = [];
+    for (const a of asks) { const r = askState(a, facts); if (r.off) { off += r.off; unmet.push(a); } }
+    return { chart, facts, off, unmet };
+  };
+  const clsOf = (s) => (phonemeInfo(s) || describePhoneme(s)).cls;
+  const addTo = (c, s) => (c.sounds.includes(s) ? c : { ...c, sounds: c.sounds.concat(s) });
+  const dropFrom = (c, s) => ({ ...c, sounds: c.sounds.filter((x) => x !== s) });
+  let best = null;
+  for (let round = 0; round < restarts; round++) {
+    let cur = judge(seedChart(asks));
+    for (let step = 0; step < steps; step++) {
+      if (!best || cur.off < best.off) best = cur;
+      if (!cur.off) return { ok: true, chart: cur.chart, status: deckStatus(entries, cardFor, cur.chart, goals) };
+      const a = pickFrom(cur.unmet), moves = askMoves(a, cur.facts), tries = [];
+      const free = (cls) => cur.chart.sounds.filter((s) => !fixed.has(s) && (!cls || clsOf(s) === cls));
+      for (const s of sampleFrom(moves.add.filter((x) => !cur.facts.has.has(x)), 8)) {
+        tries.push(addTo(cur.chart, s));
+        const out = pickFrom(free(clsOf(s)));
+        if (out) tries.push(addTo(dropFrom(cur.chart, out), s));
+      }
+      for (const s of sampleFrom(moves.drop.filter((x) => !fixed.has(x)), 8)) {
+        tries.push(dropFrom(cur.chart, s));
+        const pool = clsOf(s) === "vowel" ? pools.vowels : pools.consonants;
+        const inn = pickFrom(pool);
+        if (!cur.facts.has.has(inn)) tries.push(addTo(dropFrom(cur.chart, s), inn));
+      }
+      // Merging changes how many cells are open, so it's a move only for an open-cell card.
+      if (SWINGING_TOTALS.has(a.total)) {
+        const v = a.total === "vowel-open-cells", part = v ? cur.facts.layout.vowels : cur.facts.layout.consonants;
+        for (const [axis, lines] of [[v ? "vcols" : "cols", part.cols], [v ? "vrows" : "rows", part.rows]]) {
+          if (lines.length > 1) for (let k = 0; k < 6; k++) {
+            const x = pickFrom(lines), y = pickFrom(lines);
+            if (x !== y && mergeCheck(cur.chart, axis, x.lines[0], y.lines[0]).ok) tries.push(mergeChart(cur.chart, axis, x.lines[0], y.lines[0]));
+          }
+          for (const g of cur.chart.merges[axis]) tries.push(splitChart(cur.chart, axis, g[0]));
+        }
+      }
+      if (!tries.length) break;
+      const judged = tries.map(judge);
+      const top = judged.reduce((x, y) => (y.off < x.off || (y.off === x.off && Math.random() < 0.5) ? y : x));
+      // Open cells jump as lines appear, so getting to an exact count can take a step back first.
+      if (Math.random() < (SWINGING_TOTALS.has(a.total) ? 0.3 : 0.05)) cur = pickFrom(judged);
+      else if (top.off <= cur.off) cur = top;
+    }
+    if (!best || cur.off < best.off) best = cur;
+    if (!best.off) break;
+  }
+  return { ok: !best.off, chart: best.chart, status: deckStatus(entries, cardFor, best.chart, goals) };
 }
 
 /* ---------- Dice ---------- */

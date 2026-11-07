@@ -1,6 +1,6 @@
 # Phonology Challenge: card expansion plan
 
-As of 2026-11-06 (Phases 1 to 7 built; Phase 8, motion and sound, has sessions 1 to 5 of 6 done, with session 6 parked; Phase 9, the phonology build phase, is planned and comes next). Editable copy: [Claude Doc](https://claude.ai/artifact/6R1fk5PSq4ZNwtJ4TxJ9CR). This file is the repo snapshot of that doc; if they differ, ask which one is current.
+As of 2026-11-06 (Phases 1 to 7 built; Phase 8, motion and sound, has sessions 1 to 5 of 6 done, with session 6 parked; Phase 9, the phonology build phase, has session 1 of 6 done). Editable copy: [Claude Doc](https://claude.ai/artifact/6R1fk5PSq4ZNwtJ4TxJ9CR). This file is the repo snapshot of that doc; if they differ, ask which one is current.
 
 ## Where things stand
 
@@ -13,7 +13,7 @@ As of 2026-11-06 (Phases 1 to 7 built; Phase 8, motion and sound, has sessions 1
 - **Phase 5, done:** 21 new cards (93 in all): two gap cards, templates for syllable size, codas and hiatus, four tone cards, rule-interaction and morphology cards, and cards for each coverage gap. Extrametricality now waits for a foot-based stress system. The new card wording is a first draft for the user to reword. Details and the new interpretations are in "Phase 5 as built".
 - **Phase 6, done:** 3 modifier cards (96 in all): Re-roll, Flip and Free pick, marked with a new `modifier=` tag. Re-roll and Flip change a kept card, checked against the deck without it, and save over the old entry with a note of what it said before. Free pick gives a token for choosing the next option yourself. Consonant harmony now has a `[do/don't]`. Details and the interpretations behind them are in "Phase 6 as built".
 - **Phase 8, in progress:** motion and sound. The user chose arcade-style effects, a full sound set on by default, big curse moments, and flourishes for rare outcomes, the top face and deck milestones. Sessions 1 to 5 of 6 are done and on the [preview page](https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv). See "Motion and sound".
-- **Phase 9, planned:** the phonology build phase, where the player builds the phoneme chart their cards describe. See "Phonology build phase (Phase 9)".
+- **Phase 9, in progress:** the phonology build phase, where the player builds the phoneme chart their cards describe. Session 1, the chart logic with no interface yet, is done. It found that about 1 deck in 10 at 12 cards has no possible chart, which needs a decision before the build phase ships. See "Session 1 as built" under "Phonology build phase (Phase 9)".
 - **Next step:** build Phase 9 one session at a time, starting with the first session not marked done under "Sessions" in "Phonology build phase (Phase 9)". Each session republishes the preview page. Phase 8 session 6 (going live) and the other open items are saved under "Parked for later" until the user returns to them.
 
 ## Summary
@@ -277,7 +277,7 @@ Preview page: https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv
 
 ## Phonology build phase (Phase 9)
 
-Phase 9 adds the game's second half: after enough kept cards, the player builds the actual phoneme chart their cards describe. The player drags sounds onto a central chart, each sound locks into its place and manner, and each kept card shows live whether the chart satisfies it. Status: planned, not started.
+Phase 9 adds the game's second half: after enough kept cards, the player builds the actual phoneme chart their cards describe. The player drags sounds onto a central chart, each sound locks into its place and manner, and each kept card shows live whether the chart satisfies it. Status: session 1 of 6 done.
 
 ### Decided (2026-11-06)
 
@@ -414,7 +414,7 @@ Phase 9 is built over six sessions, on the same preview page as Phase 8. Each on
 
 | Session | What it builds | Main code | Status |
 | --- | --- | --- | --- |
-| 1. Chart logic | The grid, which cell each sound goes in, the class table and merge check, and card status, with no interface yet. The solver and new checks in `check-cards.js`. Report on any deck with no possible chart. | New chart section before the Dice marker | Not started |
+| 1. Chart logic | The grid, which cell each sound goes in, the class table and merge check, and card status, with no interface yet. The solver and new checks in `check-cards.js`. Report on any deck with no possible chart. | New chart section before the Dice marker | Done |
 | 2. The screen | The prompt at the card count, the phase switch and deck lock, the three-column layout, the chart and vowel chart drawing from saved state, saving and reload. | Boot, `keep` or `landed`, new render functions, CSS | Not started |
 | 3. Adding sounds | The collapsible IPA chart, PHOIBLE search, dragging with lock-in, tap to add, removing a sound. Dimmed sounds with reasons. | New palette and drag code | Not started |
 | 4. The hand | Overlapping cards with hover, live statuses, settled cards fading and tucking to the bottom, and placed counts in the profile panel. First full playable loop. | New hand render, `renderProfile` | Not started |
@@ -424,6 +424,36 @@ Phase 9 is built over six sessions, on the same preview page as Phase 8. Each on
 **Every session:** run `node scripts/check-cards.js`, do one headless Playwright run with effects on, effects off and reduced motion, then commit, republish the preview page and mark the status in both copies of the plan.
 
 **Going live:** the preview will hold Phase 8 and Phase 9 together. To put Phase 8 live on its own first, publish `phonology-challenge.html` as it stands at commit `5308efb`.
+
+### Session 1 as built
+
+The chart section sits before the Dice marker, with no interface yet: `CHART_LINES`, `CHART_CLASSES`, `mergeCheck`, `chartLayout`, `chartFacts`, `chartGoals`, `deckStatus` and `solveChart`. `check-cards.js` adds 1008 fixed tests, all passing, and tries to solve each random deck. Adding `why` as its last argument cuts each unsolved deck down to the fewest cards that still have no chart.
+
+**About 1 deck in 10 at 12 cards has no chart.** The solver found none for 12 of 100 decks at the card count (6 of 60 without curses) and 39 of 100 at the end of a game (7 of 32 without curses). The solver can miss a chart, so these are upper bounds, but the causes below are real dead ends. The player could never reach Finish with such a deck.
+
+| Cause | Example | Share |
+| --- | --- | --- |
+| The table has too few sounds | Non-Vocalic Nucleus rolls 8 to 10, and the table has 7 syllabic consonants. Laminal can ask for 20, and the table has 11. | About half, nearly all Non-Vocalic Nucleus |
+| Cards add up past a count | 4 front rounded vowels plus a mandated /ɞ/ with Vowel Count 4 | Common at the end of a game |
+| The shape of a chart | 1 vowel with any open vowel cells. Place symmetry with 1 minor place. | Some |
+| A vowel feature set with no match in the table | /ʉ/ with a symmetrical set of phonation types | A few |
+| "Dorsal" as a group | Don't include dorsal with a mandated /ŋm/ | A few |
+
+The profile can't see any of these, because it compares each number on its own. Nothing was changed to fix them: the card data is the user's, and the fix is the user's choice (see "Open questions").
+
+**Rulings made in this session, for the user to check:**
+
+- Frequency cards are floors: "Include 5 phonemes represented by 6% or more" means at least 5, like "Include 5 velar". An exact reading would leave most decks with all three frequency cards with no chart.
+- Velar + uvular is named dorsal, not peripheral, though peripheral is the smaller class. This is a second exception to the smallest-class rule, beside liquid.
+- A voicing distinction counts consonants that have a partner differing only in voicing, so /pʰ/ and /bʱ/ aren't a pair.
+- "Don't include a symmetrical set of velar" is broken when the velar line matches another line. The profile records this card without checking it, so this is new.
+- Vowel feature symmetry: the vowels with the feature fill the same cells as the vowels without it.
+- Total vowel features: tone isn't on the chart, so a deck that includes tone needs one fewer. Any features the chart can't show are left to tone.
+- Apical and laminal count sounds written with those marks. Non-vocalic nuclei count sounds with the syllabic mark.
+- Open cells that are off show as waiting, never broken, since more sounds or a merge can fix them.
+- Minor places follow the profile, so alveolo-palatal counts as palatal and dorsal adds no place of its own.
+
+**An older problem it turned up:** on the last commit, `check-cards.js` also reports clashes of the "needs tone" or "needs a voicing distinction" kind in larger runs (22 in 120 games). A token changes a kept card after the pile was checked. It may be only the order of steps in the script, and hasn't been checked in the game. A default 30-game run can occasionally show one, so its last line may not read 0.
 
 ### More ideas (not decided)
 
@@ -688,6 +718,8 @@ Saved 2026-11-06 at the user's request, to come back to after Phase 9 or wheneve
 
 ## Open questions
 
+- [ ] Phase 9: what should happen to decks with no possible chart (about 1 in 10 at 12 cards)? Proposal: the pile also crosses out numbers the table can't reach, such as Non-Vocalic Nucleus 8 to 10, which removes about half. For the rest, the build screen offers Finish anyway when no chart can settle a card.
+- [ ] Phase 9: are the rulings under "Session 1 as built" right?
 - [ ] Phase 9: are the proposed rulings right for the other 10 cards that need one (symmetry, neutralization, marginal phonemes, diphthongs)? They stand as proposed until the user says otherwise.
 - [x] Phase 9: how many kept cards start the build phase? Answered: 12 for now.
 - [x] Phase 9: how does a settled card look? Answered: it fades and tucks to the bottom of the hand, for now.
