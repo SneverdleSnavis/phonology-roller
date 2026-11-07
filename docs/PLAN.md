@@ -1,6 +1,6 @@
 # Phonology Challenge: card expansion plan
 
-As of 2026-11-04 (Phases 1 to 7 built; Phase 8, motion and sound, is in progress, sessions 1 and 2 of 6 done). Editable copy: [Claude Doc](https://claude.ai/artifact/6R1fk5PSq4ZNwtJ4TxJ9CR). This file is the repo snapshot of that doc; if they differ, ask which one is current.
+As of 2026-11-04 (Phases 1 to 7 built; Phase 8, motion and sound, is in progress, sessions 1 to 3 of 6 done). Editable copy: [Claude Doc](https://claude.ai/artifact/6R1fk5PSq4ZNwtJ4TxJ9CR). This file is the repo snapshot of that doc; if they differ, ask which one is current.
 
 ## Where things stand
 
@@ -12,7 +12,7 @@ As of 2026-11-04 (Phases 1 to 7 built; Phase 8, motion and sound, is in progress
 - **Phase 3, done:** every built-in card that writes to the language now carries `effect`, `counts`, `feature` or `needs` tags. The profile is rebuilt from the deck on every change and shown in a panel beside the deck. Clashing options are struck through and the die shrinks to what's left, a slot with one value left is set without a roll (with the reason on the card), and the pile sets aside cards whose family is taken, whose `needs` is missing, or that have no roll that fits. The set-aside list, with a reason for each card, is in the profile panel. Details and the interpretations behind the checks are in "Phase 3 as built".
 - **Phase 5, done:** 21 new cards (93 in all): two gap cards, templates for syllable size, codas and hiatus, four tone cards, rule-interaction and morphology cards, and cards for each coverage gap. Extrametricality now waits for a foot-based stress system. The new card wording is a first draft for the user to reword. Details and the new interpretations are in "Phase 5 as built".
 - **Phase 6, done:** 3 modifier cards (96 in all): Re-roll, Flip and Free pick, marked with a new `modifier=` tag. Re-roll and Flip change a kept card, checked against the deck without it, and save over the old entry with a note of what it said before. Free pick gives a token for choosing the next option yourself. Consonant harmony now has a `[do/don't]`. Details and the interpretations behind them are in "Phase 6 as built".
-- **Phase 8, in progress:** motion and sound. The user chose arcade-style effects, a full sound set on by default, big curse moments, and flourishes for rare outcomes, the top face and deck milestones. Sessions 1 and 2 of 6 are done and on the [preview page](https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv). See "Motion and sound".
+- **Phase 8, in progress:** motion and sound. The user chose arcade-style effects, a full sound set on by default, big curse moments, and flourishes for rare outcomes, the top face and deck milestones. Sessions 1 to 3 of 6 are done and on the [preview page](https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv). See "Motion and sound".
 - **Next step:** build Phase 8 one session at a time, starting with the first session not marked done under "Sessions" in "Motion and sound". Each session republishes the preview page; the live page changes only in the last one. Separately, the user plays the game layer and checks the interpretations under "Phase 7 as built", then tunes `copies=` and the curse wording in Edit cards. The interpretations under "Phase 3 as built", "Phase 5 as built" and "Phase 6 as built" still need the user's check too. Beyond Phase 8, nothing is planned; see "Open questions" and "More ideas".
 
 ## Summary
@@ -218,7 +218,7 @@ Preview page: https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv
 | --- | --- | --- | --- |
 | 1. Foundations | Overlay canvas, shake, floating text, the Effects setting, reduced-motion handling and the sound engine. Sounds wired to the moments that already exist. First preview publish. | New effects section after the Dice marker, `clack`, wiring | Done |
 | 2. Dice and values | Impacts, the landing burst and number pop, the cut pause, the trail and stamp, the strike and die countdown. | `Die`, `onSlotResult`, `choose`, `fly`, `liveSlot` | Done |
-| 3. Cards | The draw lift and snap, the complete pulse, keeping into the real deck slot with confetti, the discard fling, profile chips lighting up, and the pile fix. | `renderCurrent`, `keep`, `discard`, `renderDeck`, `renderProfile`, `renderPile` | Not started |
+| 3. Cards | The draw lift and snap, the complete pulse, keeping into the real deck slot with confetti, the discard fling, profile chips lighting up, and the pile fix. | `renderCurrent`, `keep`, `discard`, `renderDeck`, `renderProfile`, `renderPile` | Done |
 | 4. Game layer | Tokens flying in and out, the cap rattle, the Discard token breaking, curses (taken, the active tint, the cursed flicker, ending) and Cleanse. | `takeToken`, `useToken`, `rerollInPlay`, `cleanse`, `takeCurse`, `tickCurses`, `renderTokens` | Not started |
 | 5. Highlights | Rare outcomes, the top face and milestones, with their sounds. | `onSlotResult`, `keep`, `optionFreq` | Not started |
 | 6. Feedback and go live | The user's fixes from playing the preview, then the live page is replaced once they're happy. | Whatever the feedback touches | Not started |
@@ -252,6 +252,7 @@ Preview page: https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv
 - `renderDeck` and `renderProfile` rebuild from scratch, so lighting up changed chips needs a comparison of the profile before and after.
 - Check the flight at phone width, where the deck slot can be off screen.
 - Drawing shouldn't take longer than it does now: the flip is 0.9s, and the first die and the strip wait for it.
+- As built: `keep` and `discard` change the state at once and never set `state.busy`, so you can draw again while a card is in the air. A copy of the card (`cardGhost`) does the moving. A kept entry goes into the deck straight away, hidden by `landing`, and `flyToDeck` re-measures its slot every frame, so scrolling can't make it miss. `landed` reveals it with the thump, confetti and sound, then `lightChips` lights what changed by comparing the profile's chip and row text before and after. `cardComplete` does the pulse, wiggle and chord. The pile's ghost came from dimming each stacked layer, so the pile now dims as a whole. The user can change these small choices: the slot is often off screen (at 1280 by 900 the first row of the deck is just below the fold, and on a phone it's far below), so the card fades out at the screen edge and the confetti rises from there, without scrolling the page; the card shrinks to fit the slot's height; the fling goes left or right at random; total rows like "consonants" light up along with chips; changed chips still light up with Effects off or reduced motion, without moving under reduced motion; a Re-roll or Flip token saving a change doesn't light chips.
 
 **Session 4**
 

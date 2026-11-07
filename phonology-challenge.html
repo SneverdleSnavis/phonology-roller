@@ -123,7 +123,7 @@ button { font: inherit; color: inherit; }
 .pile .back-layer:nth-child(2) { transform: translate(3px, 3px); }
 .pile:hover:not(:disabled) .back-layer:nth-child(3) { transform: translate(-3px, -5px) rotate(-1.5deg); }
 .pile:disabled { cursor: not-allowed; }
-.pile:disabled .back-layer { filter: saturate(.35); opacity: .7; }
+.pile:disabled { filter: saturate(.35); opacity: .7; } /* on the whole pile: on each layer, the circle below shows through */
 .pile.empty .back-layer { display: none; }
 .pile.empty::after {
   content: "Pile empty"; position: absolute; inset: 0; display: grid; place-items: center;
@@ -305,6 +305,7 @@ kbd { font-family: var(--f-mono); font-size: 11px; border: 1px solid var(--line)
 .mini .x:hover { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
 .mini.fresh { animation: fresh .9s ease-out; }
 @keyframes fresh { 0% { transform: translateY(-14px) scale(.96); box-shadow: 0 0 0 3px var(--suit); } 100% { transform: none; } }
+.mini.landing { visibility: hidden; } /* in the deck and holding its spot, with the card still on its way */
 .deck-empty {
   border: 2px dashed var(--line); border-radius: 12px; padding: 26px; color: var(--muted); font-style: italic; text-align: center;
 }
@@ -355,6 +356,7 @@ dialog::backdrop { background: rgba(10, 12, 22, .55); }
   font-family: var(--f-text); font-weight: 700; font-style: italic; font-size: 20px; color: var(--paper);
   background: var(--suit); padding: 2px 10px; border-radius: 6px; box-shadow: var(--shadow);
 }
+.card-ghost { position: fixed; left: 0; top: 0; margin: 0; z-index: 60; pointer-events: none; will-change: transform; }
 .fx-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 65; pointer-events: none; }
 .fx-float {
   position: fixed; left: 0; top: 0; z-index: 66; pointer-events: none; white-space: nowrap;
@@ -2389,7 +2391,15 @@ function fxFrame(now) {
     const f = p.left / p.life;
     fxCtx.globalAlpha = Math.min(1, f * 1.6);
     fxCtx.fillStyle = p.color;
-    fxCtx.beginPath(); fxCtx.arc(p.x, p.y, p.size * (0.4 + 0.6 * f), 0, Math.PI * 2); fxCtx.fill();
+    if (p.spin) { // a tumbling scrap of confetti
+      p.rot += p.spin * dt;
+      fxCtx.save();
+      fxCtx.translate(p.x, p.y); fxCtx.rotate(p.rot); fxCtx.scale(1, Math.cos(p.rot * 1.7));
+      fxCtx.fillRect(-p.size, -p.size * 0.6, p.size * 2, p.size * 1.2);
+      fxCtx.restore();
+    } else {
+      fxCtx.beginPath(); fxCtx.arc(p.x, p.y, p.size * (0.4 + 0.6 * f), 0, Math.PI * 2); fxCtx.fill();
+    }
   }
   fxCtx.globalAlpha = 1;
   fxRaf = fxParts.length ? requestAnimationFrame(fxFrame) : 0;
@@ -2397,8 +2407,8 @@ function fxFrame(now) {
 // The suit colour of the card in play, as a colour the canvas can use.
 const suitColor = () => getComputedStyle(document.body).getPropertyValue("--suit").trim() || "--accent";
 // A burst at a point on the screen. color is one colour or several, each a CSS colour or a token like "--suit-2".
-// With angle (radians) the burst aims that way, within spread; without it, it goes all ways.
-function fxBurst(x, y, { color = "--accent", n = 18, speed = 280, life = 0.6, size = 3, gravity = 520, drag = 2.2, angle = null, spread = 1.6 } = {}) {
+// With angle (radians) the burst aims that way, within spread; without it, it goes all ways. confetti: tumbling scraps, not sparks.
+function fxBurst(x, y, { color = "--accent", n = 18, speed = 280, life = 0.6, size = 3, gravity = 520, drag = 2.2, angle = null, spread = 1.6, confetti = false } = {}) {
   if (!fxOn()) return;
   if (!fxCanvas) {
     fxCanvas = document.createElement("canvas");
@@ -2411,7 +2421,8 @@ function fxBurst(x, y, { color = "--accent", n = 18, speed = 280, life = 0.6, si
   for (let i = 0; i < n && fxParts.length < FX_MAX; i++) {
     const a = angle == null ? Math.random() * Math.PI * 2 : angle + (Math.random() - 0.5) * spread, sp = speed * (0.35 + Math.random() * 0.65), l = life * (0.6 + Math.random() * 0.4);
     fxParts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, left: l, life: l, gravity, drag,
-      size: size * (0.6 + Math.random() * 0.8), color: colors[i % colors.length] });
+      size: size * (0.6 + Math.random() * 0.8), color: colors[i % colors.length],
+      ...(confetti ? { rot: Math.random() * 6.28, spin: (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 9) } : {}) });
   }
   if (!fxRaf) { fxLast = performance.now(); fxRaf = requestAnimationFrame(fxFrame); }
 }
@@ -2838,11 +2849,15 @@ function renderCurrent(animateFrom) {
   if (animateFrom && !RM) {
     const el = slot.querySelector(".card"), inner = el.querySelector(".card-inner");
     const a = animateFrom.getBoundingClientRect(), b = el.getBoundingClientRect();
-    const sx = a.width / b.width;
+    const sx = a.width / b.width, dx = a.left - b.left, dy = a.top - b.top, origin = "top left";
+    // It lifts off the pile, travels, then snaps down with a small bounce. Same length as before: the first die and the strip wait for it.
     el.animate([
-      { transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${sx})`, transformOrigin: "top left" },
-      { transform: "translate(0,0) scale(1)", transformOrigin: "top left" }
-    ], { duration: 520, easing: "cubic-bezier(.2,.8,.2,1)" });
+      { transform: `translate(${dx}px, ${dy}px) scale(${sx})`, transformOrigin: origin, easing: "ease-out" },
+      { transform: `translate(${dx - 4}px, ${dy - 20}px) scale(${sx * 1.08}) rotate(-2deg)`, transformOrigin: origin, offset: 0.2, easing: "cubic-bezier(.5,0,.6,1)" },
+      { transform: "translate(0,0) scale(1.035)", transformOrigin: origin, offset: 0.72, easing: "ease-in-out" },
+      { transform: "translate(0,3px) scale(.985)", transformOrigin: origin, offset: 0.86, easing: "ease-out" },
+      { transform: "translate(0,0) scale(1)", transformOrigin: origin }
+    ], { duration: 520 });
     inner.animate([{ transform: "rotateY(180deg)" }, { transform: "rotateY(180deg)", offset: 0.35 }, { transform: "rotateY(0deg)" }], { duration: 900, easing: "cubic-bezier(.3,.7,.2,1)" });
   }
 }
@@ -2915,6 +2930,14 @@ function draw() {
   renderPile();
   if (base.modifier) setTrayForPowerup(true); else advance(true);
 }
+// The last blank is filled: the card pulses once and the Keep button wiggles.
+function cardComplete() {
+  sfx("chord");
+  if (RM) return;
+  const front = $("cardSlot").querySelector(".face.front");
+  if (front) front.animate([{ transform: "scale(1)" }, { transform: "scale(1.04)", offset: 0.35 }, { transform: "scale(1)" }], { duration: 340, easing: "ease-out" });
+  $("keepBtn").animate([0, -5, 5, -3, 3, 0].map((deg) => ({ transform: `rotate(${deg}deg)` })), { duration: 420, delay: 120, easing: "ease-in-out" });
+}
 function advance(first) {
   const c = state.current;
   c.allowed = c.allowed || {};
@@ -2952,7 +2975,7 @@ function advance(first) {
   c.idx = next;
   saveInPlay();
   updateRule();
-  if (next === -1) { if (!first && !(c.incoming && c.incoming.size)) sfx("chord"); setTrayDone(); return; }
+  if (next === -1) { if (!first && !(c.incoming && c.incoming.size)) cardComplete(); setTrayDone(); return; }
   setTrayForSlot(liveSlot(c, next), first);
 }
 // The slot as the tray rolls it. A phoneme pool becomes a pick from the hand dealt for it, and a slot with
@@ -3653,7 +3676,7 @@ function fillSlot(c, i, value, fromEl, text, said) {
       const r = el.getBoundingClientRect();
       fxBurst(r.left + r.width / 2, r.top + r.height / 2, { color: suitColor(), n: 12, speed: 170, life: 0.4, size: 2.4, gravity: 240 });
     }
-    if (flew && c.idx === -1 && !c.incoming.size) sfx("chord");
+    if (flew && c.idx === -1 && !c.incoming.size) cardComplete();
   });
 }
 // Keeping or discarding while a chip is still in the air: show what it was carrying.
@@ -3738,25 +3761,109 @@ function keep() {
   };
   const syms = c.values.filter((v) => v && v.sym).map((v) => v.sym);
   if (syms.length) entry.phonemes = syms; // read by the language profile (plan, Phase 3)
+  // The card is in the deck now and play moves on now. Its copy only shows it travelling; the entry stays hidden until the copy lands.
+  const color = suitColor(), ghost = cardGhost();
+  state.current = null; saveInPlay();
+  renderCurrent(); renderPile(); setTrayIdle();
+  const before = state.aside.slice();
+  const ended = tickCurses(c.card);
+  if (ended.length) sfx("crack");
+  const had = new Set(profileItems().map((x) => x.sig));
+  if (ghost) landing.add(entry.id);
+  addEntry(entry);
+  toast(`Kept “${entry.name}”${c.card.cursedBy ? `, cursed by ${c.card.cursedBy.map(curseLabel).join(" and ")}` : ""}.`
+    + (ended.length ? ` ${ended.map(curseLabel).join(" and ")} ended.` : "") + pileNews(before));
+  if (ghost) flyToDeck(ghost, entry.id, color, had);
+  else landed(entry.id, color, had);
+}
+// A stand-in for the card in play, so the real one can leave the moment it's kept or discarded.
+function cardGhost() {
   const el = $("cardSlot").querySelector(".card");
-  state.busy = true;
-  const finish = () => {
-    state.busy = false; state.current = null; saveInPlay();
-    renderCurrent(); renderPile(); setTrayIdle();
-    const before = state.aside.slice();
-    const ended = tickCurses(c.card);
-    sfx("keep");
-    if (ended.length) sfx("crack");
-    addEntry(entry);
-    toast(`Kept “${entry.name}”${c.card.cursedBy ? `, cursed by ${c.card.cursedBy.map(curseLabel).join(" and ")}` : ""}.`
-      + (ended.length ? ` ${ended.map(curseLabel).join(" and ")} ended.` : "") + pileNews(before));
+  if (RM || !el) return null;
+  const r = el.getBoundingClientRect(), g = el.cloneNode(true);
+  g.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
+  g.querySelectorAll(".stamp").forEach((x) => x.classList.remove("stamp")); // a clone would play it again in the air
+  g.classList.add("card-ghost"); g.setAttribute("aria-hidden", "true");
+  g.style.width = r.width + "px"; g.style.height = r.height + "px";
+  document.body.appendChild(g);
+  return { g, r };
+}
+// Kept entries whose card is still flying. renderDeck keeps them hidden, so a rebuild mid-flight doesn't show them early.
+const landing = new Set();
+const miniFor = (id) => $("deckGrid").querySelector(`.mini[data-entry="${id}"]`);
+// Where the card comes down: its real spot, or the nearest screen edge when that spot is off screen, as it can be on a phone or with a long deck.
+function landingSpot(rect) {
+  const edge = 14, cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+  const off = rect.top > innerHeight - edge * 2 ? 1 : rect.bottom < edge * 2 ? -1 : 0;
+  return { x: cx, y: off > 0 ? innerHeight - edge : off < 0 ? edge : cy, off, w: rect.width, h: rect.height };
+}
+// The arc into the deck. The slot is measured every frame, so scrolling mid-flight can't make the card miss.
+function flyToDeck({ g, r }, id, color, had) {
+  const x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, t0 = performance.now(), duration = 540;
+  let rect = null;
+  const frame = (now) => {
+    const t = Math.min(1, Math.max(0, (now - t0) / duration)), e = t * t * (1.6 - 0.6 * t); // speeds up all the way in, so it hits
+    const m = miniFor(id);
+    if (m) rect = m.getBoundingClientRect();
+    if (!rect) { g.remove(); landing.delete(id); return; } // it left the deck mid-flight
+    const s = landingSpot(rect);
+    const end = Math.min(s.w / r.width, s.h / r.height), scale = (1 + 0.06 * Math.sin(Math.min(1, t * 3) * Math.PI)) * (1 + (end - 1) * e);
+    const cx = (x0 + s.x) / 2, cy = Math.max(r.height * 0.2, Math.min(y0, s.y) - 70), u = 1 - e;
+    const x = u * u * x0 + 2 * u * e * cx + e * e * s.x, y = u * u * y0 + 2 * u * e * cy + e * e * s.y;
+    g.style.transform = `translate(${x - r.width / 2}px, ${y - r.height / 2}px) rotate(${-7 * Math.sin(e * Math.PI)}deg) scale(${scale})`;
+    if (s.off) g.style.opacity = String(Math.min(1, (1 - e) / 0.35));
+    if (t < 1) { requestAnimationFrame(frame); return; }
+    g.remove();
+    landed(id, color, had);
   };
-  if (RM || !el) return finish();
-  const grid = $("deckGrid"), a = el.getBoundingClientRect(), b = grid.getBoundingClientRect();
-  el.animate([
-    { transform: "none", opacity: 1 },
-    { transform: `translate(${b.left + 20 - a.left}px, ${b.top - a.top}px) scale(.3) rotate(-8deg)`, opacity: 0.2 }
-  ], { duration: 560, easing: "cubic-bezier(.5,0,.7,.4)", fill: "forwards" }).onfinish = finish;
+  frame(t0);
+}
+// The card is down: the entry appears with a thump and confetti, then the profile chips it changed light up.
+function landed(id, color, had) {
+  landing.delete(id);
+  sfx("keep");
+  const m = miniFor(id);
+  if (m) {
+    m.classList.remove("landing");
+    if (!RM) m.animate([
+      { transform: "scale(.88)", boxShadow: `0 0 0 4px ${color}` },
+      { transform: "scale(1.04)", boxShadow: `0 0 0 3px ${color}`, offset: 0.4 },
+      { transform: "scale(1)" }
+    ], { duration: 340, easing: "ease-out" });
+    fxShake(0.22, $("deckGrid"));
+    const s = landingSpot(m.getBoundingClientRect());
+    fxBurst(s.x, s.y, { color: [color, "--suit-1", "--suit-2", "--suit-4", "--suit-5"], n: 26, speed: 460, life: 0.8, size: 3.2, gravity: 760, drag: 2, angle: s.off < 0 ? Math.PI / 2 : -Math.PI / 2, spread: 2.2, confetti: true });
+  }
+  lightChips(had, color);
+}
+// The profile's chips and rows, each with text that changes whenever what it says does.
+const profileItems = () => [...$("profileBody").querySelectorAll(".pchip, .prow")].map((el) => {
+  const head = el.closest(".pa") && el.closest(".pa").querySelector("h4");
+  return { el, sig: (head ? head.textContent : "") + "|" + el.textContent };
+});
+// Lights up, one by one, whatever wasn't in the profile before. The panel is rebuilt from scratch, so this compares what it said.
+function lightChips(had, color) {
+  const fresh = profileItems().filter((x) => !had.has(x.sig));
+  const gap = Math.min(90, 900 / Math.max(1, fresh.length));
+  fresh.forEach(({ el }, i) => {
+    const delay = RM ? 0 : i * gap, frame = { offset: 0, backgroundColor: `color-mix(in srgb, ${color} 40%, transparent)`, boxShadow: `0 0 0 2px ${color}` };
+    if (!RM && el.classList.contains("pchip")) frame.transform = "scale(1.2)";
+    el.animate([frame], { duration: 700, delay, easing: "ease-out" });
+    if (fxOn()) setTimeout(() => {
+      if (!el.isConnected) return;
+      const r = el.getBoundingClientRect();
+      fxBurst(r.left + r.width / 2, r.top + r.height / 2, { color, n: 6, speed: 110, life: 0.35, size: 2, gravity: 120 });
+    }, delay);
+  });
+}
+// The discarded card is thrown off the board, to one side or the other.
+function flingCard({ g, r }) {
+  const dir = Math.random() < 0.5 ? -1 : 1, out = dir > 0 ? innerWidth + 120 : -r.width - 120;
+  g.animate([
+    { transform: `translate(${r.left}px, ${r.top}px) rotate(0deg)` },
+    { transform: `translate(${r.left - dir * 26}px, ${r.top - 22}px) rotate(${-dir * 5}deg)`, offset: 0.22 },
+    { transform: `translate(${out}px, ${r.top + 130}px) rotate(${dir * 42}deg)` }
+  ], { duration: 400, easing: "cubic-bezier(.45,0,.8,.5)", fill: "forwards" }).onfinish = () => g.remove();
 }
 function discard() {
   const c = state.current; if (!c || state.busy) return;
@@ -3772,11 +3879,11 @@ function discard() {
   }
   state.pile.push(inPlayId()); ls.set("pc.pile", state.pile);
   sfx("whoosh");
-  const el = $("cardSlot").querySelector(".card");
-  state.busy = true;
-  const finish = () => { state.busy = false; state.current = null; saveInPlay(); renderCurrent(); renderPile(); setTrayIdle(); toast(`Discarded${paid ? " with a Discard token" : ""}. It went to the bottom of the pile.`); };
-  if (RM || !el) return finish();
-  el.animate([{ transform: "none", opacity: 1 }, { transform: "translate(-40px, 60px) rotate(-14deg)", opacity: 0 }], { duration: 380, easing: "ease-in", fill: "forwards" }).onfinish = finish;
+  const ghost = cardGhost();
+  state.current = null; saveInPlay();
+  renderCurrent(); renderPile(); setTrayIdle();
+  toast(`Discarded${paid ? " with a Discard token" : ""}. It went to the bottom of the pile.`);
+  if (ghost) flingCard(ghost);
 }
 // A card in play saved under an older wording keeps its rolls only if they still match its dice.
 function valuesFit(card, values) {
@@ -3810,7 +3917,7 @@ function renderDeck() {
     grid.className = "deck-grid";
     grid.innerHTML = deck.map((e, i) => {
       const rank = e.rank || rankFor(e.category || "");
-      return `<article class="mini${e.id === freshId ? " fresh" : ""}" style="--suit:${suitFor(rank)}">
+      return `<article class="mini${landing.has(e.id) ? " landing" : e.id === freshId ? " fresh" : ""}" data-entry="${esc(e.id)}" style="--suit:${suitFor(rank)}">
         <span class="r">${esc(rank)}</span>
         <span class="n">${String(i + 1).padStart(2, "0")} · ${esc(e.category)}</span>
         <h3>${esc(e.name)}</h3>
