@@ -2933,7 +2933,7 @@ function draw() {
 // The last blank is filled: the card pulses once and the Keep button wiggles.
 function cardComplete() {
   sfx("chord");
-  if (RM) return;
+  if (RM || !trayLive) return; // not when a finished card comes back on a reload
   const front = $("cardSlot").querySelector(".face.front");
   if (front) front.animate([{ transform: "scale(1)" }, { transform: "scale(1.04)", offset: 0.35 }, { transform: "scale(1)" }], { duration: 340, easing: "ease-out" });
   $("keepBtn").animate([0, -5, 5, -3, 3, 0].map((deg) => ({ transform: `rotate(${deg}deg)` })), { duration: 420, delay: 120, easing: "ease-in-out" });
