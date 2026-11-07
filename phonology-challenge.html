@@ -476,6 +476,55 @@ button.opt.pick.hit { background: var(--suit); color: var(--paper); }
 .pnote, .pempty, .plegend { font-size: 13px; color: var(--muted); margin: 0; }
 @media (max-width: 900px) { .deck-body { grid-template-columns: minmax(0, 1fr); } }
 
+/* Build phase: the player's cards, the phoneme chart and the profile, side by side. Below 1200 px the two side columns slide in. */
+.board[hidden], .deck[hidden], .build[hidden] { display: none; }
+.wrap.building { max-width: 1560px; }
+.build { display: grid; gap: 16px; min-width: 0; }
+.build h2:focus { outline: none; }
+.build-cols { display: grid; grid-template-columns: 280px minmax(0, 1fr) 310px; gap: 22px; align-items: start; }
+.build-side {
+  position: sticky; top: 14px; max-height: calc(100vh - 28px); overflow-y: auto; min-width: 0;
+  display: grid; gap: 10px; align-content: start; padding: 4px; margin: -4px;
+}
+.build-side h3 { font-family: var(--f-display); font-weight: 800; font-size: 19px; margin: 0; letter-spacing: -.01em; }
+.side-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hand { display: grid; gap: 10px; }
+.hand .mini { padding: 10px 12px 11px 44px; box-shadow: 0 1px 2px rgba(20, 24, 40, .12); }
+.hand .mini .r { left: 6px; top: 12px; }
+.hand .mini h3 { font-size: 15px; padding-right: 0; }
+.hand .mini p { font-size: 15px; }
+.hand .mini ul { margin-top: 2px; }
+.chart-sheet { background: var(--paper); border-radius: 12px; box-shadow: var(--shadow); padding: 18px; display: grid; gap: 22px; min-width: 0; }
+.chart-part { display: grid; gap: 8px; min-width: 0; }
+.chart-part h3 { font-family: var(--f-mono); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); margin: 0; }
+.chart-scroll { overflow-x: auto; min-width: 0; }
+.chart { border-collapse: collapse; }
+.chart th { font-family: var(--f-mono); font-weight: 500; font-size: 11.5px; line-height: 1.25; color: var(--muted); padding: 6px 8px; }
+.chart thead th { min-width: 76px; vertical-align: bottom; text-align: center; }
+.chart tbody th { position: sticky; left: 0; z-index: 1; background: var(--paper); text-align: right; white-space: nowrap; }
+.chart td { min-width: 76px; height: 54px; padding: 5px 8px; border: 1px solid var(--line); text-align: center; }
+.chart td.open { background: color-mix(in srgb, var(--line) 22%, transparent); }
+.cell-in { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 10px; max-width: 190px; margin-inline: auto; }
+.snd { font-family: var(--f-text); font-size: 23px; line-height: 1.3; cursor: default; }
+.snd.mod { font-size: 18px; }
+.chart-empty { margin: 0; padding: 26px; border: 2px dashed var(--line); border-radius: 12px; color: var(--muted); font-style: italic; text-align: center; }
+.panel-scrim { position: fixed; inset: 0; z-index: 49; background: rgba(10, 12, 22, .55); }
+@media (min-width: 1200px) {
+  .panel-only { display: none !important; }
+  .panel-scrim { display: none; }
+}
+@media (max-width: 1199.98px) {
+  .build-cols { grid-template-columns: minmax(0, 1fr); }
+  .build-side {
+    position: fixed; top: 0; bottom: 0; z-index: 50; width: min(340px, calc(100vw - 32px)); max-height: none; margin: 0;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    background: var(--table); box-shadow: var(--shadow); visibility: hidden; transition: transform .22s ease-out, visibility .22s;
+  }
+  #buildCards { left: 0; transform: translateX(-104%); }
+  #buildProfile { right: 0; transform: translateX(104%); }
+  #buildCards.open, #buildProfile.open { transform: none; visibility: visible; }
+}
+
 @media (max-width: 900px) {
   .board { grid-template-columns: 120px minmax(0, 1fr); }
   .tray-zone { grid-column: 1 / -1; grid-template-rows: auto auto 230px auto; height: auto; min-height: 0; }
@@ -561,7 +610,7 @@ button.opt.pick.hit { background: var(--suit); color: var(--paper); }
         <button class="btn ghost danger" id="clearBtn" type="button">Clear deck</button>
       </div>
     </div>
-    <div class="deck-body">
+    <div class="deck-body" id="deckBody">
       <div class="deck-main">
         <div id="deckGrid"></div>
         <details class="plain" id="plain">
@@ -571,13 +620,40 @@ button.opt.pick.hit { background: var(--suit); color: var(--paper); }
       </div>
       <aside class="profile" id="profile" aria-labelledby="profTitle">
         <h3 id="profTitle">Language profile</h3>
-        <p class="profile-intro">What your deck commits the language to. Options that clash with it are crossed out before you roll.</p>
+        <p class="profile-intro" id="profIntro">What your deck commits the language to. Options that clash with it are crossed out before you roll.</p>
         <div id="profileBody"></div>
       </aside>
     </div>
-    <p class="credit">Phoneme cards use data from <a href="https://phoible.org" target="_blank" rel="noopener">PHOIBLE 2.0</a> (Moran and McCloy 2019), licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Trimmed to single sounds found in 3 or more languages, with frequencies counted per language.</p>
   </section>
+
+  <section class="build" id="build" aria-labelledby="buildTitle" hidden>
+    <div class="deck-head">
+      <h2 id="buildTitle" tabindex="-1">Build your chart</h2>
+      <span class="count" id="buildCount"></span>
+      <div class="acts">
+        <button class="btn panel-only" id="cardsPanelBtn" type="button" aria-expanded="false" aria-controls="buildCards">Your cards</button>
+        <button class="btn panel-only" id="profilePanelBtn" type="button" aria-expanded="false" aria-controls="buildProfile">Profile</button>
+        <button class="btn ghost danger" id="buildClearBtn" type="button">Clear deck</button>
+      </div>
+    </div>
+    <div class="build-cols">
+      <aside class="build-side" id="buildCards" aria-labelledby="handTitle">
+        <div class="side-top">
+          <h3 id="handTitle">Your cards</h3>
+          <button class="btn ghost panel-only" data-close-panel type="button">Close</button>
+        </div>
+        <div class="hand" id="hand"></div>
+      </aside>
+      <div class="chart-sheet" id="chartSheet"></div>
+      <aside class="build-side" id="buildProfile" aria-label="Language profile">
+        <div class="side-top panel-only"><span></span><button class="btn ghost" data-close-panel type="button">Close</button></div>
+      </aside>
+    </div>
+  </section>
+
+  <p class="credit">Phoneme cards use data from <a href="https://phoible.org" target="_blank" rel="noopener">PHOIBLE 2.0</a> (Moran and McCloy 2019), licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Trimmed to single sounds found in 3 or more languages, with frequencies counted per language.</p>
 </div>
+<div class="panel-scrim" id="panelScrim" hidden></div>
 
 <dialog id="editor" aria-labelledby="edTitle">
   <form class="ed" method="dialog" id="edForm">
@@ -3283,6 +3359,8 @@ const state = {
   tokens: ls.get("pc.tokens", null), // power-up tokens held: [{ id, kind, name, cardId }]
   curses: ls.get("pc.curses", []), // active curses: [{ kind, name, left, factor? }]
   tokenSub: null, // a token waiting for a choice in the token panel: { kind: "cleanse" | "reroll", tokenId }
+  phase: ["build", "done"].includes(ls.get("pc.phase", "cards")) ? ls.get("pc.phase") : "cards", // cards, build or done; see building()
+  chart: cleanChart(ls.get("pc.chart", null)), // the phoneme chart the player is building
 
   dice: [],
   busy: false,
@@ -3545,6 +3623,12 @@ function curseEffect(k) {
 
 function draw() {
   if (state.current || state.busy) return;
+  if (state.phase !== "cards") {
+    // The deck is locked while building. A deck emptied on another device shows the roller, and drawing starts over.
+    if (!deckReady || state.deck.length) return;
+    resetBuild();
+  }
+  if (landing.size && state.deck.length >= BUILD_AT) return; // a quick draw mustn't skip the offer, which comes when the card lands
   if (!state.pile.length) { toast("The pile is empty. Reshuffle to draw again."); return; }
   const pid = state.pile.shift(); ls.set("pc.pile", state.pile);
   const base = cardOfPid(pid);
@@ -4191,6 +4275,7 @@ let trayLive = false; // false while saved state loads, so a reload doesn't repl
 function clearDice() { state.dice.forEach((d) => d.retire()); state.dice = []; }
 function setTrayIdle() {
   clearDice();
+  if (building()) return; // no tray to show, and no dice to leave behind in it
   const tray = $("tray");
   $("trayMark").textContent = "roll";
   $("trayHint").textContent = "loose dice · throw them for practice";
@@ -4200,8 +4285,22 @@ function setTrayIdle() {
     state.dice.push(d);
   });
   layoutIdle();
-  $("strip").innerHTML = "";
+  idlePrompt(true);
+}
+// What the tray says with no card in play. At the card count, it offers the build phase. The offer waits for a kept
+// card to land, and with force unset nothing is rewritten unless the offer changed, so the live region stays quiet.
+let idleSaid = null;
+function idlePrompt(force) {
+  const offer = state.phase === "cards" && state.deck.length >= BUILD_AT && !landing.size ? state.deck.length : 0;
+  if (!force && offer === idleSaid) return;
+  idleSaid = offer;
   $("why").innerHTML = "";
+  if (offer) {
+    setPrompt(`You’ve kept ${offer} cards.`, "Build the phoneme chart they describe, or draw one more. Once you build, your deck is locked.");
+    $("strip").innerHTML = `<button class="btn accent" type="button" data-build="1">Build your chart</button><button class="btn" type="button" data-more="1">Draw one more</button>`;
+    return;
+  }
+  $("strip").innerHTML = "";
   setPrompt(state.library.length ? "Draw a card from the pile to begin." : "Add some cards to begin.",
     state.library.length ? "Each card names the dice it needs. You roll them here." : "Open Edit cards and paste rows from your roller.");
 }
@@ -4584,6 +4683,7 @@ function keep() {
   if (syms.length) entry.phonemes = syms; // read by the language profile (plan, Phase 3)
   // The card is in the deck now and play moves on now. Its copy only shows it travelling; the entry stays hidden until the copy lands.
   const color = suitColor(), ghost = cardGhost();
+  if (ghost) landing.add(entry.id);
   state.current = null; saveInPlay();
   renderCurrent(); renderPile(); setTrayIdle();
   const before = state.aside.slice();
@@ -4592,11 +4692,11 @@ function keep() {
   if (ended.length) sfx("crack");
   ended.forEach((k) => breakPiece(badges.get(k.kind), BADGE_CRACK));
   const had = new Set(profileItems().map((x) => x.sig));
-  if (ghost) landing.add(entry.id);
   addEntry(entry);
   const milestone = MILESTONES.includes(state.deck.length) ? state.deck.length : 0;
   toast(`Kept “${entry.name}”${c.card.cursedBy ? `, cursed by ${c.card.cursedBy.map(curseLabel).join(" and ")}` : ""}.`
     + (milestone ? ` That’s ${milestone} cards in your deck.` : "")
+    + (state.deck.length === BUILD_AT ? " You can build your chart now." : "")
     + (ended.length ? ` ${ended.map(curseLabel).join(" and ")} ended.` : "") + pileNews(before));
   if (ghost) flyToDeck(ghost, entry.id, color, had, milestone);
   else landed(entry.id, color, had, milestone);
@@ -4646,6 +4746,7 @@ function flyToDeck({ g, r }, id, color, had, milestone) {
 // The card is down: the entry appears with a thump and confetti, then the profile chips it changed light up.
 function landed(id, color, had, milestone) {
   landing.delete(id);
+  if (!state.current) idlePrompt();
   sfx(milestone ? "fanfare" : "keep");
   if (milestone) milestoneMoment(milestone);
   const m = miniFor(id);
@@ -4731,9 +4832,11 @@ function saveInPlay() {
 
 /* ---------- Deck ---------- */
 let freshId = null;
+const curseNote = (e) => (Array.isArray(e.curse) && e.curse.length ? `<li class="cur">cursed by ${esc(e.curse.map(curseLabel).join(" and "))}</li>` : "");
+const deckInOrder = () => state.deck.slice().sort((a, b) => a.createdAt - b.createdAt);
 function renderDeck() {
   deckVer++;
-  const deck = state.deck.slice().sort((a, b) => a.createdAt - b.createdAt);
+  const deck = deckInOrder();
   const grid = $("deckGrid");
   $("deckCount").textContent = `${deck.length} constraint${deck.length === 1 ? "" : "s"}`;
   $("copyBtn").disabled = !deck.length;
@@ -4750,13 +4853,14 @@ function renderDeck() {
         <span class="n">${String(i + 1).padStart(2, "0")} · ${esc(e.category)}</span>
         <h3>${esc(e.name)}</h3>
         <p>${sanitizeEntryHTML(e)}</p>
-        <ul>${(e.rolls || []).map((r) => `<li>${esc(r)}</li>`).join("")}${(e.changes || []).map((x) => `<li class="chg" title="${esc(x.was ? "It said: " + x.was : "")}">changed by ${esc(x.by)}</li>`).join("")}${Array.isArray(e.curse) && e.curse.length ? `<li class="cur">cursed by ${esc(e.curse.map(curseLabel).join(" and "))}</li>` : ""}</ul>
+        <ul>${(e.rolls || []).map((r) => `<li>${esc(r)}</li>`).join("")}${(e.changes || []).map((x) => `<li class="chg" title="${esc(x.was ? "It said: " + x.was : "")}">changed by ${esc(x.by)}</li>`).join("")}${curseNote(e)}</ul>
         <button class="x" type="button" data-remove="${esc(e.id)}" aria-label="Remove ${esc(e.name)} from deck">×</button>
       </article>`;
     }).join("");
   }
   freshId = null;
   $("plainText").value = deckText(deck);
+  syncPhase();
   refreshProfile();
 }
 function sanitizeEntryHTML(e) {
@@ -4808,13 +4912,16 @@ async function removeEntry(id) {
 }
 async function clearDeck() {
   const ids = state.deck.map((e) => e.id);
-  const before = state.aside.length;
-  state.deck = []; renderDeck();
+  const before = state.aside.length, was = state.phase !== "cards";
+  state.deck = [];
+  if (was) resetBuild();
+  renderDeck();
   const back = before - state.aside.length;
   if (store.mode === "account") {
     for (const id of ids) { try { await store.db.doc(store.base + "/deck/" + id).delete(); } catch {} }
   } else ls.set("pc.deck", []);
-  toast(back > 0 ? `Deck cleared. ${back} set-aside ${back === 1 ? "card" : "cards"} went back into the pile.` : "Deck cleared.");
+  const done = was ? "Deck and chart cleared." : "Deck cleared.";
+  toast(back > 0 ? `${done} ${back} set-aside ${back === 1 ? "card" : "cards"} went back into the pile.` : done);
 }
 
 /* ---------- Saving ---------- */
@@ -4841,6 +4948,16 @@ async function connectStore() {
         ls.set("pc.source", lib.data().source);
         if (!state.current) setTrayIdle();
       }
+    } catch {}
+    try {
+      // The newer of the account's chart and this browser's wins, as the chart is the player's own work.
+      const doc = await db.doc(store.base + "/prefs/chart").get(), data = doc.exists ? doc.data() : null;
+      const localAt = +ls.get("pc.chartAt", 0) || 0;
+      if (data && (+data.updatedAt || 0) >= localAt) {
+        state.chart = cleanChart(data);
+        state.phase = ["build", "done"].includes(data.phase) ? data.phase : "cards";
+        ls.set("pc.chart", state.chart); ls.set("pc.phase", state.phase); ls.set("pc.chartAt", +data.updatedAt || 0);
+      } else if (localAt) db.doc(store.base + "/prefs/chart").set(chartDoc(localAt)).catch(() => {});
     } catch {}
     db.collection(store.base + "/deck").onSnapshot((snap) => {
       clearTimeout(timer); settled = true;
@@ -4972,7 +5089,7 @@ function renderProfile() {
   if (!any) out.push(`<p class="pempty">Nothing yet. As you keep cards, what they commit the language to shows here.</p>`);
   else out.push(`<p class="plegend">3+ means at least 3, ≤2 at most 2. Struck through means ruled out. Hover a chip for the cards behind it.</p>`);
   if (base && base.untracked) out.push(`<p class="pnote">${base.untracked === 1 ? "1 card" : base.untracked + " cards"} kept before rolls were recorded ${base.untracked === 1 ? "isn’t" : "aren’t"} in the profile.</p>`);
-  if (state.aside.length) {
+  if (state.aside.length && !building()) {
     // Copies of a card share a reason, so they're listed once with a count.
     const seen = new Map();
     for (const id of state.aside) { const k = baseIdOf(id); if (!seen.has(k)) seen.set(k, { id, n: 0 }); seen.get(k).n++; }
@@ -4980,6 +5097,115 @@ function renderProfile() {
     out.push(`<section class="pa aside-list" id="asideList"><h4>Set aside (${state.aside.length})</h4><p class="pnote">These wait outside the pile, and go back in when the reason goes away.</p><ul>${items}</ul></section>`);
   }
   body.innerHTML = out.join("");
+}
+
+/* ---------- Build phase ----------
+   At BUILD_AT kept cards the idle tray offers the build (idlePrompt). Building locks the deck and swaps the roller for
+   the build screen: the kept cards, the chart and the profile, which moves across so everything that reads it still works.
+   state.phase and state.chart are saved together. An empty deck always shows the roller, so a deck that hasn't loaded
+   yet can't lose a chart: only clearing the deck on purpose, or drawing after it was emptied elsewhere, resets them. */
+const building = () => state.phase !== "cards" && state.deck.length > 0;
+const PROFILE_INTRO = {
+  cards: "What your deck commits the language to. Options that clash with it are crossed out before you roll.",
+  build: "What your deck commits the language to. Your chart has to fit it.",
+};
+const chartDoc = (updatedAt) => ({ sounds: state.chart.sounds, merges: state.chart.merges, phase: state.phase, updatedAt });
+function saveChart() {
+  const at = Date.now();
+  ls.set("pc.chart", state.chart); ls.set("pc.phase", state.phase); ls.set("pc.chartAt", at);
+  if (store.mode !== "account") return;
+  store.db.doc(store.base + "/prefs/chart").set(chartDoc(at)).catch(() => toast("Couldn’t save your chart to your account, so it’s kept in this browser."));
+}
+function startBuild() {
+  if (state.current || state.busy || landing.size || state.phase !== "cards" || state.deck.length < BUILD_AT) return;
+  state.phase = "build";
+  saveChart();
+  syncPhase();
+  renderProfile();
+  scrollTo(0, 0);
+  $("buildTitle").focus({ preventScroll: true });
+  toast("Your deck is locked. Now build the chart it describes.");
+}
+// Back to the roller with a new chart. The caller renders.
+function resetBuild() {
+  state.phase = "cards";
+  state.chart = newChart();
+  saveChart();
+}
+// Shows whichever screen fits the phase and the deck, and refreshes it.
+let shownBuild = false;
+function syncPhase() {
+  const b = building();
+  if (b !== shownBuild) {
+    shownBuild = b;
+    $("board").hidden = b; $("deck").hidden = b; $("gameBtn").hidden = b;
+    $("build").hidden = !b;
+    document.querySelector(".wrap").classList.toggle("building", b);
+    $(b ? "buildProfile" : "deckBody").append($("profile"));
+    $("profIntro").textContent = PROFILE_INTRO[b ? "build" : "cards"];
+    closePanels();
+    armClear(null);
+    if (b) clearDice();
+    else if (!state.current) setTrayIdle();
+  }
+  if (b) renderBuild();
+  else if (!state.current && !state.busy) idlePrompt();
+}
+function renderBuild() {
+  const deck = deckInOrder(), c = state.deck.length, sounds = state.chart.sounds.length;
+  $("buildCount").textContent = `${c} card${c === 1 ? "" : "s"} · ${sounds} sound${sounds === 1 ? "" : "s"}`;
+  $("hand").innerHTML = deck.map((e) => {
+    const rank = e.rank || rankFor(e.category || ""), note = curseNote(e);
+    return `<article class="mini" style="--suit:${suitFor(rank)}">
+      <span class="r">${esc(rank)}</span>
+      <span class="n">${esc(e.category)}</span>
+      <h3>${esc(e.name)}</h3>
+      <p>${sanitizeEntryHTML(e)}</p>
+      ${note ? `<ul>${note}</ul>` : ""}
+    </article>`;
+  }).join("");
+  renderChart();
+}
+function soundHTML(sym) {
+  const p = phonemeInfo(sym) || describePhoneme(sym);
+  const what = `/${sym}/, ${p.name}${p.pct != null ? `, in ${fmtPct(p.pct)} of languages` : ""}`;
+  return `<span class="snd${plainSound(p) ? "" : " mod"}" title="${esc(what)}">${esc(sym)}</span>`;
+}
+// A merged line's heading lists the lines inside it when hovered.
+const lineHead = (line, attrs) => `<th ${attrs}${line.lines.length > 1 ? ` title="${esc(line.lines.join(", "))}"` : ""}>${esc(line.name)}</th>`;
+function chartTable(part, label) {
+  const head = part.cols.map((c) => lineHead(c, `scope="col"`)).join("");
+  const rows = part.rows.map((r) => `<tr>${lineHead(r, `scope="row"`)}${part.cols.map((c) => {
+    const syms = part.cells.get(c.id + "|" + r.id);
+    return syms ? `<td><div class="cell-in">${cellSort(syms).map(soundHTML).join("")}</div></td>` : `<td class="open" aria-label="Open cell"></td>`;
+  }).join("")}</tr>`).join("");
+  return `<section class="chart-part" aria-label="${esc(label)}"><h3>${esc(label)}</h3><div class="chart-scroll"><table class="chart"><thead><tr><td aria-hidden="true" style="border:0"></td>${head}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+function renderChart() {
+  const { consonants, vowels } = chartLayout(state.chart);
+  const parts = [];
+  if (consonants.rows.length) parts.push(chartTable(consonants, "Consonants"));
+  if (vowels.rows.length) parts.push(chartTable(vowels, "Vowels"));
+  $("chartSheet").innerHTML = parts.length ? parts.join("") : `<p class="chart-empty">No sounds yet. Your consonants and vowels will appear here as you add them.</p>`;
+}
+// Below 1200 px, the cards and the profile are panels that slide in.
+let panelFrom = null;
+function openPanel(id, from) {
+  closePanels();
+  panelFrom = from;
+  $(id).classList.add("open");
+  from.setAttribute("aria-expanded", "true");
+  $("panelScrim").hidden = false;
+  $(id).querySelector("[data-close-panel]").focus();
+}
+function closePanels() {
+  const open = document.querySelector(".build-side.open");
+  document.querySelectorAll(".build-side.open").forEach((x) => x.classList.remove("open"));
+  $("panelScrim").hidden = true;
+  $("cardsPanelBtn").setAttribute("aria-expanded", "false");
+  $("profilePanelBtn").setAttribute("aria-expanded", "false");
+  if (open && panelFrom && panelFrom.isConnected) panelFrom.focus();
+  panelFrom = null;
 }
 
 /* ---------- Editor ---------- */
@@ -5055,6 +5281,8 @@ $("strip").addEventListener("click", (e) => {
   else if (b.dataset.reslot) pickSlot(+b.dataset.reslot);
   else if (b.dataset.back) backToTargets();
   else if (b.dataset.giveup) takeToken(b.dataset.giveup);
+  else if (b.dataset.build) startBuild();
+  else if (b.dataset.more) draw();
   else if (b.dataset.unchoose) { const c = state.current; if (c && c.choosing && !state.busy) { c.choosing = false; setTrayForSlot(liveSlot(c, c.idx), false); renderTokens(); } }
 });
 $("tokens").addEventListener("click", (e) => {
@@ -5081,13 +5309,24 @@ $("copyBtn").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(text); toast("Deck copied."); }
   catch { $("plain").open = true; $("plainText").focus(); $("plainText").select(); toast("Copy was blocked. The text is selected below."); }
 });
+// Clearing takes two clicks. armClear(button) arms that button, and armClear(null) disarms both.
 let clearArmed = null;
-$("clearBtn").addEventListener("click", () => {
-  const b = $("clearBtn");
-  if (b.dataset.armed === "1") { clearTimeout(clearArmed); b.dataset.armed = ""; b.textContent = "Clear deck"; clearDeck(); return; }
-  b.dataset.armed = "1"; b.textContent = `Remove all ${state.deck.length}? Click again`;
-  clearArmed = setTimeout(() => { b.dataset.armed = ""; b.textContent = "Clear deck"; }, 3500);
+function armClear(b) {
+  clearTimeout(clearArmed);
+  for (const x of [$("clearBtn"), $("buildClearBtn")]) { x.dataset.armed = ""; x.textContent = "Clear deck"; }
+  if (!b) return;
+  b.dataset.armed = "1";
+  b.textContent = b.id === "buildClearBtn" ? "Clear your deck and chart? Click again" : `Remove all ${state.deck.length}? Click again`;
+  clearArmed = setTimeout(() => armClear(null), 3500);
+}
+for (const id of ["clearBtn", "buildClearBtn"]) $(id).addEventListener("click", () => {
+  const b = $(id);
+  if (b.dataset.armed === "1") { armClear(null); clearDeck(); } else armClear(b);
 });
+$("cardsPanelBtn").addEventListener("click", () => openPanel("buildCards", $("cardsPanelBtn")));
+$("profilePanelBtn").addEventListener("click", () => openPanel("buildProfile", $("profilePanelBtn")));
+$("panelScrim").addEventListener("click", closePanels);
+$("build").addEventListener("click", (e) => { if (e.target.closest("[data-close-panel]")) closePanels(); });
 function syncSoundBtn() { const b = $("soundBtn"); b.setAttribute("aria-pressed", String(soundOn)); b.textContent = soundOn ? "Sound on" : "Sound off"; }
 $("soundBtn").addEventListener("click", () => { soundOn = !soundOn; ls.set("pc.sound", soundOn); syncSoundBtn(); if (soundOn) sfx("clack", 0.4); });
 function syncFxBtn() {
@@ -5122,6 +5361,7 @@ $("saveLibBtn").addEventListener("click", () => {
 document.addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if ($("editor").open || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (building()) { if (e.key === "Escape") closePanels(); return; }
   const k = e.key.toLowerCase();
   if (k === "d") draw();
   else if (k === "k") keep();

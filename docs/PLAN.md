@@ -1,6 +1,6 @@
 # Phonology Challenge: card expansion plan
 
-As of 2026-11-06 (Phases 1 to 7 built; Phase 8, motion and sound, has sessions 1 to 5 of 6 done, with session 6 parked; Phase 9, the phonology build phase, has session 1 of 6 done). Editable copy: [Claude Doc](https://claude.ai/artifact/6R1fk5PSq4ZNwtJ4TxJ9CR). This file is the repo snapshot of that doc; if they differ, ask which one is current.
+As of 2026-11-06 (Phases 1 to 7 built; Phase 8, motion and sound, has sessions 1 to 5 of 6 done, with session 6 parked; Phase 9, the phonology build phase, has sessions 1 and 2 of 6 done). Editable copy: [Claude Doc](https://claude.ai/artifact/6R1fk5PSq4ZNwtJ4TxJ9CR). This file is the repo snapshot of that doc; if they differ, ask which one is current.
 
 ## Where things stand
 
@@ -13,7 +13,7 @@ As of 2026-11-06 (Phases 1 to 7 built; Phase 8, motion and sound, has sessions 1
 - **Phase 5, done:** 21 new cards (93 in all): two gap cards, templates for syllable size, codas and hiatus, four tone cards, rule-interaction and morphology cards, and cards for each coverage gap. Extrametricality now waits for a foot-based stress system. The new card wording is a first draft for the user to reword. Details and the new interpretations are in "Phase 5 as built".
 - **Phase 6, done:** 3 modifier cards (96 in all): Re-roll, Flip and Free pick, marked with a new `modifier=` tag. Re-roll and Flip change a kept card, checked against the deck without it, and save over the old entry with a note of what it said before. Free pick gives a token for choosing the next option yourself. Consonant harmony now has a `[do/don't]`. Details and the interpretations behind them are in "Phase 6 as built".
 - **Phase 8, in progress:** motion and sound. The user chose arcade-style effects, a full sound set on by default, big curse moments, and flourishes for rare outcomes, the top face and deck milestones. Sessions 1 to 5 of 6 are done and on the [preview page](https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv). See "Motion and sound".
-- **Phase 9, in progress:** the phonology build phase, where the player builds the phoneme chart their cards describe. Session 1, the chart logic with no interface yet, is done. It found decks with no possible chart. The pile now crosses out numbers the table can't reach, and Finish anyway will cover the rest. The definition of a symmetrical set still needs the user's check. See "Session 1 as built" under "Phonology build phase (Phase 9)".
+- **Phase 9, in progress:** the phonology build phase, where the player builds the phoneme chart their cards describe. Session 1, the chart logic with no interface yet, is done. It found decks with no possible chart. The pile now crosses out numbers the table can't reach, and Finish anyway will cover the rest. The definition of a symmetrical set still needs the user's check. See "Session 1 as built" under "Phonology build phase (Phase 9)". Session 2, the screen, is done: at 12 cards the tray offers Build or Draw one more, and building locks the deck and opens the three-column screen. Sounds can't be added until session 3, so the chart stays empty for now. See "Session 2 as built".
 - **Next step:** build Phase 9 one session at a time, starting with the first session not marked done under "Sessions" in "Phonology build phase (Phase 9)". Each session republishes the preview page. Phase 8 session 6 (going live) and the other open items are saved under "Parked for later" until the user returns to them.
 
 ## Summary
@@ -277,7 +277,7 @@ Preview page: https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv
 
 ## Phonology build phase (Phase 9)
 
-Phase 9 adds the game's second half: after enough kept cards, the player builds the actual phoneme chart their cards describe. The player drags sounds onto a central chart, each sound locks into its place and manner, and each kept card shows live whether the chart satisfies it. Status: session 1 of 6 done.
+Phase 9 adds the game's second half: after enough kept cards, the player builds the actual phoneme chart their cards describe. The player drags sounds onto a central chart, each sound locks into its place and manner, and each kept card shows live whether the chart satisfies it. Status: sessions 1 and 2 of 6 done.
 
 ### Decided (2026-11-06)
 
@@ -416,7 +416,7 @@ Phase 9 is built over six sessions, on the same preview page as Phase 8. Each on
 | Session | What it builds | Main code | Status |
 | --- | --- | --- | --- |
 | 1. Chart logic | The grid, which cell each sound goes in, the class table and merge check, and card status, with no interface yet. The solver and new checks in `check-cards.js`. Report on any deck with no possible chart. | New chart section before the Dice marker | Done |
-| 2. The screen | The prompt at the card count, the phase switch and deck lock, the three-column layout, the chart and vowel chart drawing from saved state, saving and reload. | Boot, `keep` or `landed`, new render functions, CSS | Not started |
+| 2. The screen | The prompt at the card count, the phase switch and deck lock, the three-column layout, the chart and vowel chart drawing from saved state, saving and reload. | Boot, `keep` or `landed`, new render functions, CSS | Done |
 | 3. Adding sounds | The collapsible IPA chart, PHOIBLE search, dragging with lock-in, tap to add, removing a sound. Dimmed sounds with reasons. | New palette and drag code | Not started |
 | 4. The hand | Overlapping cards with hover, live statuses, settled cards fading and tucking to the bottom, and placed counts in the profile panel. First full playable loop. | New hand render, `renderProfile` | Not started |
 | 5. Combining | Header dragging, valid targets lighting up, snap-back with a reason, named merged lines, splitting, the "Combine with" menu, open cells. | Chart render, drag code | Not started |
@@ -463,6 +463,22 @@ The profile can't see the other causes, because it compares each number on its o
 - Minor places follow the profile, so alveolo-palatal counts as palatal and dorsal adds no place of its own.
 
 **An older problem it cleared up:** `check-cards.js` used to report clashes in larger runs, on earlier commits too (22 in 120 games). The script spent a token after picking a card, then filled the card against the old profile. It now checks the card again, as the game does, and 150 games show 0 clashes. A kept card left without its prerequisite after a Re-roll or Flip is allowed, since the panel shows it, so it's counted on its own.
+
+### Session 2 as built
+
+At 12 kept cards, once the last card lands, the idle tray says "You've kept 12 cards" and offers **Build your chart** and **Draw one more**. Building locks the deck and swaps the roller for the build screen: cards on the left, the chart in the centre, the profile on the right. Below 1200 px the cards and profile are panels that slide in, which also covers phones until session 6 adds tabs. A reload comes back to the same screen.
+
+The chart and vowel chart draw from saved state, with merged lines, open cells and the cell order from session 1. They were checked with a seeded chart, because sounds can't be added until session 3. The hand is a plain scrolling list until session 4.
+
+**Small choices, for the user to check:**
+
+- The offer stays until you act on it. Drawing from the pile counts as Draw one more, and it comes back after the next card, or after a discard. Removing a card to drop below 12 takes it away.
+- The pile waits for a kept card to land when the deck is at 12 or more, so a quick D can't skip the offer.
+- There's no key for Build, because it can't be undone without clearing the deck.
+- Clear deck on the build screen asks "Clear your deck and chart? Click again", then returns to the roller. As in the card phase, it doesn't reshuffle the pile.
+- Game layer is hidden while building, as tokens and curses have no job there. Edit cards stays.
+- The chart's document also holds the phase (`prefs/chart`, with `phase`), so a locked deck stays locked on another device. The plan had only `pc.phase`, in the browser. When the account and browser differ, the newer chart wins.
+- An empty deck always shows the roller, even if the saved phase is build, so a deck still loading can't lose a chart.
 
 ### More ideas (not decided)
 
