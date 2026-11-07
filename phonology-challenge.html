@@ -217,7 +217,7 @@ button { font: inherit; color: inherit; }
 .tray-zone { display: grid; gap: 14px; min-width: 0; grid-template-rows: auto auto minmax(0, 1fr) auto; height: 0; min-height: 100%; }
 .tray-info { display: grid; gap: 14px; align-content: start; min-height: 0; overflow-y: auto; padding: 4px; margin: -4px; }
 .tray {
-  position: relative; height: 320px; border-radius: 18px; overflow: hidden; user-select: none;
+  position: relative; isolation: isolate; height: 320px; border-radius: 18px; overflow: hidden; user-select: none;
   background:
     radial-gradient(ellipse at 38% 32%, color-mix(in srgb, var(--felt) 100%, white 6%), var(--felt) 45%, var(--felt-deep));
   box-shadow: inset 0 0 0 7px rgba(0, 0, 0, .2), inset 0 0 0 8px rgba(255, 255, 255, .06), inset 0 14px 40px rgba(0, 0, 0, .35);
@@ -226,6 +226,12 @@ button { font: inherit; color: inherit; }
   content: ""; position: absolute; inset: 0; opacity: .25; pointer-events: none;
   background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 5px), repeating-linear-gradient(-45deg, rgba(0,0,0,.05) 0 2px, transparent 2px 6px);
 }
+/* The tint while a curse is active. It sits under the dice. */
+.tray::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; pointer-events: none; transition: opacity .5s;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--danger) 8%, transparent) 30%, color-mix(in srgb, var(--danger) 30%, transparent));
+}
+.tray.cursed::after { opacity: 1; }
 .tray-mark {
   position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
   font-family: var(--f-display); font-weight: 800; font-size: clamp(90px, 16vw, 170px); letter-spacing: -.04em;
@@ -356,7 +362,20 @@ dialog::backdrop { background: rgba(10, 12, 22, .55); }
   font-family: var(--f-text); font-weight: 700; font-style: italic; font-size: 20px; color: var(--paper);
   background: var(--suit); padding: 2px 10px; border-radius: 6px; box-shadow: var(--shadow);
 }
+.flyer.coin {
+  display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 50%;
+  font-family: var(--f-display); font-style: normal; font-weight: 800; font-size: 18px; line-height: 1;
+  color: color-mix(in srgb, var(--suit-5) 30%, black);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--suit-5) 55%, white), var(--suit-5));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--suit-5) 65%, black), var(--shadow);
+}
 .card-ghost { position: fixed; left: 0; top: 0; margin: 0; z-index: 60; pointer-events: none; will-change: transform; }
+.fx-piece { position: fixed; left: 0; top: 0; margin: 0; z-index: 62; pointer-events: none; will-change: transform; overflow: hidden; }
+.fx-sweep { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 25%, rgba(255, 255, 255, .95) 50%, transparent 75%); }
+.fx-pulse {
+  position: fixed; z-index: 64; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(circle, transparent 32%, color-mix(in srgb, var(--danger) 50%, transparent) 60%, color-mix(in srgb, var(--danger) 12%, transparent) 68%, transparent 71%);
+}
 .fx-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 65; pointer-events: none; }
 .fx-float {
   position: fixed; left: 0; top: 0; z-index: 66; pointer-events: none; white-space: nowrap;
@@ -408,6 +427,7 @@ button.opt.pick.hit { background: var(--suit); color: var(--paper); }
 }
 .tok:hover:not([aria-disabled="true"]) { background: color-mix(in srgb, var(--suit-4) 22%, var(--paper)); }
 .tok[aria-disabled="true"] { opacity: .5; cursor: help; }
+.tok.arriving, .curse.arriving { visibility: hidden; } /* a token's coin is on the way, or a coin is on its way to this curse: the place is held */
 .tok .k, .curse .k { font-family: var(--f-mono); font-weight: 500; font-size: 11px; color: var(--muted); }
 .curse {
   font-size: 13.5px; line-height: 1.2; padding: 4px 10px; border-radius: 12px; cursor: help;
@@ -2358,6 +2378,7 @@ const SOUNDS = {
   curse() { tone(98, 1.1, { type: "sawtooth", to: 49, gain: 0.13, attack: 0.02 }); tone(49, 1.1, { gain: 0.35, attack: 0.02 }); hiss(0.5, { type: "lowpass", freq: 300, gain: 0.2, attack: 0.01 }); },
   crack() { hiss(0.05, { type: "highpass", freq: 2500, gain: 0.3, attack: 0.001 }); hiss(0.09, { type: "highpass", freq: 1400, gain: 0.18, at: 0.045, attack: 0.001 }); },
   cleanse() { SOUNDS.crack(); tone(520, 0.5, { to: 2080, gain: 0.11, attack: 0.05 }); tone(780, 0.5, { to: 3120, gain: 0.05, at: 0.03, attack: 0.05 }); },
+  rattle() { [0, 0.06, 0.13, 0.21].forEach((at) => hiss(0.035, { freq: 2600 + Math.random() * 1400, q: 4, gain: 0.22, at, attack: 0.001 })); },
 };
 function sfx(name, arg) {
   if (!audioReady()) return;
@@ -2457,13 +2478,22 @@ function fxFloat(text, x, y, { color = "var(--accent)", size = 26, frames, durat
     { transform: "translateY(-52px) scale(1)", opacity: 0 },
   ], { duration, easing: "ease-out", fill: "forwards" }).onfinish = () => el.remove();
 }
+// A ring that spreads from a point and fades, for a curse being taken.
+function fxPulse(x, y, { size = Math.max(innerWidth, innerHeight) * 1.5, duration = 750 } = {}) {
+  if (!fxOn()) return;
+  const el = document.createElement("div");
+  el.className = "fx-pulse"; el.setAttribute("aria-hidden", "true");
+  el.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px`;
+  document.body.appendChild(el);
+  el.animate([{ transform: "scale(.12)", opacity: 1 }, { transform: "scale(1)", opacity: 0 }], { duration, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" }).onfinish = () => el.remove();
+}
 // Stops everything on screen at once, for turning Effects off.
 function fxClear() {
   fxParts = [];
   if (fxRaf) { cancelAnimationFrame(fxRaf); fxRaf = 0; }
   if (fxCtx) fxCtx.clearRect(0, 0, innerWidth, innerHeight);
   fxShakes.forEach((a) => a.cancel()); fxShakes.clear();
-  document.querySelectorAll(".fx-float").forEach((el) => el.remove());
+  document.querySelectorAll(".fx-float, .fx-pulse").forEach((el) => el.remove());
 }
 
 const WALL_HARD = 1100; // how fast a die must hit a wall, in px per second, for sparks and a jolt
@@ -2859,6 +2889,12 @@ function renderCurrent(animateFrom) {
       { transform: "translate(0,0) scale(1)", transformOrigin: origin }
     ], { duration: 520 });
     inner.animate([{ transform: "rotateY(180deg)" }, { transform: "rotateY(180deg)", offset: 0.35 }, { transform: "rotateY(0deg)" }], { duration: 900, easing: "cubic-bezier(.3,.7,.2,1)" });
+    // A cursed card flickers red as it turns over: three flashes, no faster than that.
+    if (c.card.cursedBy && fxOn()) el.animate([
+      { filter: "none", offset: 0 }, { filter: CURSE_RED, offset: 0.12 }, { filter: "none", offset: 0.24 },
+      { filter: CURSE_RED, offset: 0.42 }, { filter: "none", offset: 0.54 },
+      { filter: CURSE_RED, offset: 0.74 }, { filter: "none", offset: 1 }
+    ], { duration: 950 });
   }
 }
 function updateRule() {
@@ -3039,6 +3075,142 @@ const atCap = () => state.tokens.length >= tokenCap();
 function saveTokens() { ls.set("pc.tokens", state.tokens); }
 function spendToken(id) { state.tokens = state.tokens.filter((t) => t.id !== id); saveTokens(); }
 function saveCurses() { ls.set("pc.curses", state.curses); }
+
+/* The game layer's moments. These play only on the action itself, never when saved state loads. renderTokens
+   rebuilds the row, so a token or badge is measured or copied before the change that re-renders it. A coin
+   flying, a token or badge breaking and a badge dropping are pieces moving, so only reduced motion stops them;
+   the shake, particles, big text, rattle, flicker and sweep stop with Effects off too. */
+const CURSE_RED = "sepia(1) saturate(5) hue-rotate(-45deg) brightness(.92)";
+const COIN = { cls: "coin", color: "--suit-5" };
+const TOKEN_BREAK = { fall: 70, spread: 26, turn: 22, color: "--suit-4", n: 14 };
+const BADGE_CRACK = { fall: 16, spread: 9, turn: 5, duration: 620, color: "--danger", n: 10 };
+const arriving = new Set(); // ids of tokens whose coin is in the air; renderTokens leaves them out until it lands
+let cleansing = null; // { k, at }: a curse already ended, whose place in the row is held until Cleanse's coin reaches it
+const tokEl = (kind) => $("tokens").querySelector(`.tok[data-tok="${kind}"]`);
+const curseEl = (kind) => $("tokens").querySelector(`.curse[data-curse="${kind}"]`);
+const tokRect = (kind) => { const el = tokEl(kind); return el && !RM ? el.getBoundingClientRect() : null; };
+// A point on the screen for an element or rect, pulled in from the edge when it's scrolled out of view.
+function onScreen(to) {
+  const r = to.getBoundingClientRect ? to.getBoundingClientRect() : to, edge = 16;
+  return { left: Math.max(edge, Math.min(innerWidth - edge, r.left + r.width / 2)), top: Math.max(edge, Math.min(innerHeight - edge, r.top + r.height / 2)), width: 0, height: 0 };
+}
+// A stand-in for a token or curse badge, not yet on the page, so it can outlive the row's next rebuild.
+function pieceCopy(el) {
+  if (RM || !el) return null;
+  const r = el.getBoundingClientRect(), g = el.cloneNode(true);
+  g.removeAttribute("title"); g.removeAttribute("aria-disabled"); g.classList.remove("arriving");
+  g.classList.add("fx-piece"); g.setAttribute("aria-hidden", "true"); g.tabIndex = -1;
+  if (g.classList.contains("tok")) { const k = g.querySelector(".k"); if (k) k.remove(); }
+  g.style.width = r.width + "px"; g.style.height = r.height + "px";
+  g.style.transform = `translate(${r.left}px, ${r.top}px)`;
+  return { el: g, r };
+}
+// The piece splits along a jagged line, and the halves drift apart, fall and fade.
+function breakPiece(copy, { fall, spread, turn, duration = 520, color, n }) {
+  if (!copy) return;
+  const { el, r } = copy, line = "50% 0, 57% 30%, 43% 55%, 58% 78%, 47% 100%";
+  [[-1, `0 0, ${line}, 0 100%`], [1, `100% 0, ${line}, 100% 100%`]].forEach(([dir, clip]) => {
+    const half = el.cloneNode(true);
+    half.style.clipPath = `polygon(${clip})`;
+    document.body.appendChild(half);
+    half.animate([
+      { transform: `translate(${r.left}px, ${r.top}px)`, opacity: 1 },
+      { transform: `translate(${r.left + dir * 3}px, ${r.top}px) rotate(${dir * 2}deg)`, opacity: 1, offset: 0.25 },
+      { transform: `translate(${r.left + dir * spread}px, ${r.top + fall}px) rotate(${dir * turn}deg)`, opacity: 0 }
+    ], { duration, easing: "ease-in", fill: "forwards" }).onfinish = () => half.remove();
+  });
+  fxBurst(r.left + r.width / 2, r.top + r.height / 2, { color, n, speed: 190, life: 0.45, size: 2.4, gravity: 600 });
+}
+// A spent token's coin flying to what it acts on.
+function coinTo(from, to, done) {
+  const spot = from && to ? onScreen(to) : null;
+  fly(spot && onScreen(from), spot, "±", () => {
+    if (spot) fxBurst(spot.left, spot.top, { color: "--suit-5", n: 14, speed: 190, life: 0.4, size: 2.4, gravity: 240 });
+    if (done) done();
+  }, COIN);
+}
+// A gained token's coin flying from the card to its place in the row, which it then takes.
+function tokenArrives(t, from) {
+  const done = () => {
+    arriving.delete(t.id);
+    renderTokens();
+    sfx("chime");
+    const el = tokEl(t.kind); if (!el) return;
+    if (!RM) el.animate([{ transform: "scale(1.2)" }, { transform: "scale(.95)", offset: 0.55 }, { transform: "scale(1)" }], { duration: 260, easing: "ease-out" });
+    const p = onScreen(el);
+    fxBurst(p.left, p.top, { color: ["--suit-5", "--suit-4"], n: 14, speed: 190, life: 0.4, size: 2.4, gravity: 240 });
+    fxFloat(`+1 ${t.name}`, p.left, p.top - 16, { color: "var(--suit-4)", size: 22 });
+  };
+  const el = tokEl(t.kind);
+  if (!from || !el) { done(); return; }
+  fly(onScreen(from), onScreen(el), "±", done, COIN);
+}
+// At the cap, the tokens you hold rattle.
+function rattleTokens() {
+  sfx("rattle");
+  if (!fxOn()) return;
+  $("tokens").querySelectorAll(".tok").forEach((el, i) => el.animate([0, -7, 6, -5, 4, -2, 0].map((deg) => ({ transform: `rotate(${deg}deg)` })), { duration: 340, delay: i * 45, easing: "ease-in-out" }));
+}
+// The card in play stands in for a moment while it goes: for a token, or turning red for a curse.
+function fadeCard({ g, r }, red) {
+  const at = `translate(${r.left}px, ${r.top}px)`;
+  g.animate([{ transform: at, opacity: 1, filter: "none" }, { transform: `${at} scale(1.06)`, opacity: 0, filter: red ? CURSE_RED : "none" }], { duration: 300, easing: "ease-out", fill: "forwards" }).onfinish = () => g.remove();
+}
+// A new curse badge drops into place from above. A copy does the falling, since the token panel would clip the real one.
+function dropBadge(el) {
+  const copy = pieceCopy(el); if (!copy) return;
+  const { el: g, r } = copy;
+  el.style.visibility = "hidden";
+  document.body.appendChild(g);
+  g.animate([
+    { transform: `translate(${r.left}px, ${r.top - 90}px) scale(1.5)`, opacity: 0, easing: "cubic-bezier(.5,0,.9,.6)" },
+    { transform: `translate(${r.left}px, ${r.top}px) scale(1, .82)`, opacity: 1, offset: 0.7, easing: "ease-out" },
+    { transform: `translate(${r.left}px, ${r.top}px) scale(1)`, opacity: 1 }
+  ], { duration: 420, delay: 160, fill: "both" }).onfinish = () => {
+    g.remove(); el.style.visibility = "";
+    fxShake(0.2, $("tokens"));
+    fxBurst(r.left + r.width / 2, r.top + r.height, { color: "--danger", n: 10, speed: 150, life: 0.35, size: 2.2, gravity: 300, angle: -Math.PI / 2, spread: 2.6 });
+  };
+}
+// Taking a curse: the page shakes, a red pulse spreads from the card, "CURSED" slams in and the badge drops.
+function curseMoment(ghost, kind) {
+  if (ghost) fadeCard(ghost, true);
+  dropBadge(curseEl(kind));
+  if (!ghost || !fxOn()) return;
+  const x = ghost.r.left + ghost.r.width / 2, y = ghost.r.top + ghost.r.height / 2;
+  fxShake(1);
+  fxPulse(x, y);
+  fxBurst(x, y, { color: ["--danger", "--danger", "--suit-5"], n: 44, speed: 540, life: 0.8, size: 3.4, gravity: 300 });
+  fxFloat("CURSED", x, y, { color: "var(--danger)", size: Math.min(84, innerWidth * 0.17), duration: 1200, frames: [
+    { transform: "scale(3)", opacity: 0 },
+    { transform: "scale(.9)", opacity: 1, offset: 0.14 },
+    { transform: "scale(1.05)", opacity: 1, offset: 0.2 },
+    { transform: "scale(1)", opacity: 1, offset: 0.28 },
+    { transform: "scale(1)", opacity: 1, offset: 0.72 },
+    { transform: "scale(1.08)", opacity: 0 }
+  ] });
+}
+// Cleanse: the coin reaches the curse's badge, a bright sweep crosses it, and it cracks. The row has just re-rendered and may
+// have closed up, so the badge is measured from its held place now, and a copy stands in that place.
+function cleanseBadge(from, kind) {
+  const copy = pieceCopy(curseEl(kind));
+  if (!copy) { cleansing = null; renderTokens(); sfx("cleanse"); return; }
+  const { el, r } = copy, hold = el.cloneNode(true);
+  document.body.appendChild(hold);
+  coinTo(from, r, () => {
+    sfx("cleanse");
+    let wait = 0;
+    if (fxOn()) {
+      wait = 230;
+      const sweep = document.createElement("span");
+      sweep.className = "fx-sweep";
+      hold.appendChild(sweep);
+      sweep.animate([{ transform: "translateX(-110%)" }, { transform: "translateX(110%)" }], { duration: 300, easing: "ease-in-out", fill: "forwards" });
+      fxBurst(r.left + r.width / 2, r.top + r.height / 2, { color: ["#ffffff", "--suit-5"], n: 22, speed: 260, life: 0.55, size: 2.6, gravity: 120 });
+    }
+    setTimeout(() => { hold.remove(); cleansing = null; renderTokens(); breakPiece(copy, { ...BADGE_CRACK, color: "--suit-5" }); }, wait);
+  });
+}
 // The card shown while a token changes a kept card: the power-up card it came from.
 function tokenCard(t) {
   const card = state.byId.get(t.cardId) || state.library.find((c) => c.modifier === t.kind);
@@ -3127,6 +3299,7 @@ function cancelSub() {
 // Re-roll on the card in play: the die (and anything depending on it) is cleared and rolled again.
 function rerollInPlay(tokenId, i) {
   const c = state.current; if (!c || state.busy || !rerollSlotsInPlay(c).includes(i)) return;
+  const from = tokRect("reroll");
   spendToken(tokenId);
   sfx("spend");
   state.tokenSub = null; c.rrPick = false; c.choosing = false; c.lo = null;
@@ -3136,17 +3309,20 @@ function rerollInPlay(tokenId, i) {
   c.rerolled = i;
   saveInPlay();
   advance(false);
+  coinTo(from, c.idx >= 0 && state.dice[0] ? state.dice[0].el : $("cardSlot").querySelector(`.slot[data-i="${i}"]`));
 }
 function cleanse(tokenId, kind) {
   const k = state.curses.find((x) => x.kind === kind); if (!k) return;
+  const from = tokRect("cleanse");
+  cleansing = { k, at: state.curses.indexOf(k) };
   spendToken(tokenId);
-  sfx("cleanse");
   state.tokenSub = null;
   state.curses = state.curses.filter((x) => x !== k); saveCurses();
   const before = state.aside.slice();
   refreshProfile();
   updateRule();
   toast(`Ended ${curseLabel(k)}.${state.current && state.current.card.cursedBy ? " The card in play stays as it was drawn." : ""}` + pileNews(before));
+  cleanseBadge(from, kind);
 }
 // A Re-roll or Flip token on a kept card starts at picking the card.
 function modInPlay(card, tok) {
@@ -3223,11 +3399,18 @@ function startChange(t, sl) {
   const m = state.current.mod, changed = changedSlots(t.card, sl.i);
   const values = clearSlots(t.values, changed);
   if (sl.flip) values[sl.i] = { n: sl.flip.n, label: sl.flip.label, flipped: m.name };
+  const from = m.tokenId ? tokRect(m.kind) : null;
   if (m.tokenId) { spendToken(m.tokenId); sfx("spend"); }
   state.current = { card: t.card, values, idx: -1, hands: {}, base: t.base,
     mod: { kind: m.kind, cardId: m.cardId, name: m.name, step: "change", entryId: t.entry.id, slot: sl.i, changed, ...(m.legacyPid ? { legacyPid: m.legacyPid } : {}) } };
   saveInPlay(); renderCurrent(); renderPile();
   advance(true);
+  // Flip's coin goes to the kept card, and Re-roll's to the die, when there is one to roll.
+  const mini = miniFor(t.entry.id), die = m.kind !== "flip" && state.current.idx >= 0 && state.dice[0];
+  coinTo(from, die ? die.el : mini, () => {
+    if (!from || die || !mini || !mini.isConnected) return;
+    mini.animate([{ transform: "scale(1)" }, { transform: "scale(1.05)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 280, easing: "ease-out" });
+  });
 }
 // After the deck changes, the targets a token offers may have changed too.
 function refreshMod() {
@@ -3270,6 +3453,7 @@ function setTrayForPowerup(first) {
   $("why").innerHTML = "";
   const cap = tokenCap();
   if (state.tokens.length >= cap) {
+    if (first) rattleTokens();
     $("trayHint").textContent = "you hold the most tokens";
     setPrompt(`You hold ${state.tokens.length} tokens, the most you can.`, `Give one up to take ${card.name}, or leave ${card.name}.`);
     $("strip").innerHTML = state.tokens.map((t) => `<button type="button" class="opt pick" data-giveup="${esc(t.id)}">Give up ${esc(t.name)}</button>`).join("")
@@ -3284,21 +3468,26 @@ function setTrayForPowerup(first) {
 function takeToken(giveUp) {
   const c = state.current; if (!c || !c.powerup || state.busy) return;
   const card = c.card;
-  let msg;
+  let msg, tok = null, broken = null;
   if (giveUp === "new") { msg = `Left ${card.name}.`; sfx("whoosh"); }
   else {
     let gone = null;
-    if (giveUp) { gone = state.tokens.find((t) => t.id === giveUp); if (gone) spendToken(gone.id); }
-    if (atCap()) return;
-    state.tokens.push({ id: newId("t"), kind: card.modifier, name: card.name, cardId: card.id }); saveTokens();
+    if (giveUp) { gone = state.tokens.find((t) => t.id === giveUp); if (gone) { broken = pieceCopy(tokEl(gone.kind)); spendToken(gone.id); } }
+    if (atCap()) { rattleTokens(); return; }
+    tok = { id: newId("t"), kind: card.modifier, name: card.name, cardId: card.id };
+    state.tokens.push(tok); saveTokens();
+    arriving.add(tok.id);
     msg = `Took a ${card.name} token.` + (gone ? ` Gave up ${gone.name}.` : "");
-    sfx("chime");
   }
   const pid = c.pid || card.id;
   if (!state.used.includes(pid)) { state.used.push(pid); ls.set("pc.used", state.used); }
+  const ghost = cardGhost();
   state.current = null; saveInPlay();
   renderCurrent(); renderPile(); setTrayIdle();
   toast(msg);
+  if (ghost) { if (tok) fadeCard(ghost); else flingCard(ghost); }
+  breakPiece(broken, TOKEN_BREAK);
+  if (tok) tokenArrives(tok, ghost && ghost.r);
 }
 // "Multiplier ×2 for your next 3 kept cards".
 const curseText = (k) => `${curseLabel(k)} for your next ${k.left} ${curseUnit(k.kind, k.left)}`;
@@ -3312,11 +3501,13 @@ function takeCurse() {
   sfx("curse");
   const pid = c.pid || c.card.id;
   if (!state.used.includes(pid)) { state.used.push(pid); ls.set("pc.used", state.used); }
+  const ghost = cardGhost();
   state.current = null; saveInPlay();
   renderCurrent(); setTrayIdle();
   const before = state.aside.slice();
   refreshProfile();
   toast(`${at >= 0 ? "Reset" : "Cursed"}: ${curseText(k)}.` + pileNews(before));
+  curseMoment(ghost, k.kind);
 }
 // After a card is kept, each curse counts it. Exact count only counts the ceiling cards it changed.
 function tickCurses(card) {
@@ -3368,6 +3559,7 @@ function syncGameBtn() {
 // The power-up tokens you hold and the curses that are active, under the pile.
 function renderTokens() {
   const el = $("tokens"); if (!el) return;
+  $("tray").classList.toggle("cursed", state.curses.length > 0);
   const cap = tokenCap(), toks = state.tokens;
   const sub = state.tokenSub;
   if (sub && !state.tokens.some((t) => t.id === sub.tokenId)) state.tokenSub = null;
@@ -3378,7 +3570,8 @@ function renderTokens() {
   else html += `<div class="tok-row">${kinds.map((k) => {
     const list = toks.filter((t) => t.kind === k), u = tokenUse(k);
     const title = upperLead(POWERUP_DO[k]) + "." + (u.ok ? "" : " " + u.why);
-    return `<button type="button" class="tok" data-tok="${k}" aria-disabled="${!u.ok}" title="${esc(title)}">${esc(list[0].name)}${list.length > 1 ? ` <span class="k">×${list.length}</span>` : ""}</button>`;
+    const landed = list.filter((t) => !arriving.has(t.id)).length; // a token whose coin is in the air isn't counted yet, but its place is held
+    return `<button type="button" class="tok${landed ? "" : " arriving"}" data-tok="${k}" aria-disabled="${!u.ok}" title="${esc(title)}">${esc(list[0].name)}${landed > 1 ? ` <span class="k">×${landed}</span>` : ""}</button>`;
   }).join("")}</div>`;
   const s2 = state.tokenSub;
   if (s2 && s2.kind === "cleanse") {
@@ -3388,10 +3581,12 @@ function renderTokens() {
     html += `<div class="tok-sub"><span>Re-roll which die?</span>${rerollSlotsInPlay(c).map((i) => `<button type="button" class="opt pick" data-rrslot="${i}"><b>${esc(dieName(c.card.slots[i]))}</b>${esc(c.values[i].label)}</button>`).join("")}<button type="button" class="linkish" data-subcancel="1">Cancel</button></div>`;
   }
   // Curses only come with the game layer, so with it off the heading goes unless one is still running.
-  if (!state.curses.length) { if (state.game) html += `<div class="tok-head"><span>Curses</span></div><p class="tok-empty">None yet.</p>`; }
+  const badges = state.curses.slice();
+  if (cleansing && !badges.includes(cleansing.k)) badges.splice(cleansing.at, 0, cleansing.k);
+  if (!badges.length) { if (state.game) html += `<div class="tok-head"><span>Curses</span></div><p class="tok-empty">None yet.</p>`; }
   else {
-    html += `<div class="tok-head"><span>Curses</span></div><div class="tok-row">${state.curses.map((k) =>
-      `<span class="curse" title="${esc(upperLead(CURSE_HELP[k.kind] || k.kind) + ".")}">${esc(curseLabel(k))} <span class="k">${k.left} ${esc(curseUnit(k.kind, k.left))} left</span></span>`).join("")}</div>`;
+    html += `<div class="tok-head"><span>Curses</span></div><div class="tok-row">${badges.map((k) =>
+      `<span class="curse${cleansing && cleansing.k === k ? " arriving" : ""}" data-curse="${esc(k.kind)}" title="${esc(upperLead(CURSE_HELP[k.kind] || k.kind) + ".")}">${esc(curseLabel(k))} <span class="k">${k.left} ${esc(curseUnit(k.kind, k.left))} left</span></span>`).join("")}</div>`;
   }
   el.innerHTML = html;
 }
@@ -3705,17 +3900,19 @@ function choose(n, el) {
   delete value.roll; delete value.of;
   value.chosen = true;
   if (c.rerolled === i) { value.rerolled = true; c.rerolled = null; }
+  const from = tokRect("choose");
   spendToken(c.choosing);
   sfx("spend");
+  coinTo(from, el); // to the option chosen, while its value goes on to the card
   c.choosing = false; c.lo = null;
   fillSlot(c, i, value, el, sym ? `/${sym}/` : label, `You chose ${label}.`);
 }
-// A chip flying from a spot on the screen to an element, with a trail while Effects are on. For show only.
-function fly(a, toEl, text, done) {
-  if (RM || !a || !toEl) { done(); return; }
-  const b = toEl.getBoundingClientRect();
+// A chip flying from a spot on the screen to an element or rect, with a trail while Effects are on. For show only.
+function fly(a, to, text, done, { cls = "", color: trailColor = null } = {}) {
+  if (RM || !a || !to) { done(); return; }
+  const b = to.getBoundingClientRect ? to.getBoundingClientRect() : to;
   const s = document.createElement("span");
-  s.className = "flyer"; s.textContent = text;
+  s.className = "flyer" + (cls ? " " + cls : ""); s.textContent = text;
   document.body.appendChild(s);
   const w = s.offsetWidth, h = s.offsetHeight;
   const x0 = a.left + a.width / 2 - w / 2, y0 = a.top + a.height / 2 - h / 2;
@@ -3728,7 +3925,7 @@ function fly(a, toEl, text, done) {
   ], { duration: 400, easing: "cubic-bezier(.3,.6,.3,1)", fill: "forwards" });
   let flying = true;
   if (fxOn()) {
-    const color = suitColor();
+    const color = trailColor || suitColor();
     const trail = () => {
       if (!flying) return;
       const r = s.getBoundingClientRect();
@@ -3766,8 +3963,10 @@ function keep() {
   state.current = null; saveInPlay();
   renderCurrent(); renderPile(); setTrayIdle();
   const before = state.aside.slice();
+  const badges = new Map(state.curses.map((k) => [k.kind, pieceCopy(curseEl(k.kind))]));
   const ended = tickCurses(c.card);
   if (ended.length) sfx("crack");
+  ended.forEach((k) => breakPiece(badges.get(k.kind), BADGE_CRACK));
   const had = new Set(profileItems().map((x) => x.sig));
   if (ghost) landing.add(entry.id);
   addEntry(entry);
@@ -3871,10 +4070,11 @@ function discard() {
   if (c.mod) return cancelMod(); // a change can be cancelled until it starts, and not after
   if (c.powerup) return;
   // With the game layer on, a discard costs a Discard token.
-  let paid = false;
+  let paid = false, broken = null;
   if (state.game) {
     const t = firstToken("discard");
     if (!t) { toast("Discarding costs a Discard token, and you don't have one."); return; }
+    broken = pieceCopy(tokEl("discard"));
     spendToken(t.id); paid = true;
   }
   state.pile.push(inPlayId()); ls.set("pc.pile", state.pile);
@@ -3884,6 +4084,7 @@ function discard() {
   renderCurrent(); renderPile(); setTrayIdle();
   toast(`Discarded${paid ? " with a Discard token" : ""}. It went to the bottom of the pile.`);
   if (ghost) flingCard(ghost);
+  breakPiece(broken, TOKEN_BREAK);
 }
 // A card in play saved under an older wording keeps its rolls only if they still match its dice.
 function valuesFit(card, values) {
