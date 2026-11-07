@@ -326,6 +326,46 @@ for (const c of ["Phoneme neutralization", "Marginal phonemes", "Diphthong Count
 // Which cards the chart reads: all of the inventory cards, nothing else.
 const lang = cards.filter((c) => !c.modifier && !c.curse), inv = lang.filter((c) => /inventory/i.test(c.category));
 eq([lang.length, inv.length], [93, 55], "language and inventory cards");
+// The build screen's palette: the IPA chart, search, and what adding a sound would break.
+{ const grid = paletteGrid(), inGrid = new Set([...grid.consonants.cells.values(), ...grid.vowels.cells.values()].flat());
+  for (const p of phonemes()) if (plainSound(p)) T(inGrid.has(p.sym), "/" + p.sym + "/ is plain but not on the IPA chart");
+  for (const s of ["k", "ɡ", "t̠ʃ", "w", "kǃ", "a", "ə", "tʼ", "ɓ"]) T(inGrid.has(s), "/" + s + "/ should be on the IPA chart");
+  for (const s of ["kʰ", "kʷ", "iː", "ĩ", "mb"]) T(!inGrid.has(s), "/" + s + "/ should be in search only");
+  eq(grid.consonants.cells.get("bilabial|ejective"), ["pʼ"], "ejectives have their own row");
+  eq(grid.consonants.cells.get("bilabial|plosive"), ["p", "b", "b̥"], "the usual pair comes first in the IPA chart");
+  eq(spotOf("pʼ"), "bilabial plosive", "an ejective still locks into the plosive row");
+  const top = (q, n) => searchSounds(q).slice(0, n || 1).map((p) => p.sym);
+  eq(top("k"), ["k"], "an exact symbol comes first");
+  eq(top("g"), ["ɡ"], "a plain g finds /ɡ/");
+  eq(top("tʃ"), ["t̠ʃ"], "tʃ finds the table's /t̠ʃ/");
+  eq(top("d͡ʒ"), ["d̠ʒ"], "a tie bar is ignored");
+  eq(top("kʷ"), ["kʷ"], "a symbol with a mark");
+  eq(top("voiced velar plosive"), ["ɡ"], "search by name");
+  eq(top("velar nasal"), ["ŋ"], "the name of a voiced sonorant");
+  eq(top("Voiceless  Uvular"), ["q"], "case and spacing don't matter, and the most common comes first");
+  T(searchSounds("voiced velar").every((p) => !p.name.includes("voiceless")), "voiced doesn't find voiceless");
+  T(searchSounds("velar").slice(0, 5).every((p) => p.places.includes("velar")), "velar puts velars ahead of velarized sounds");
+  T(searchSounds("coronal").some((p) => p.sym === "t") && !searchSounds("coronal").some((p) => p.sym === "k"), "a class name finds its members");
+  T(searchSounds("aspirated").every((p) => p.aspirated), "aspirated");
+  T(searchSounds("glide").some((p) => p.sym === "j"), "glide is a chart row");
+  T(searchSounds("sʰ").length > 0 && searchSounds("ʰ").some((p) => p.sym === "kʰ"), "a mark alone finds what has it");
+  eq(searchSounds("  "), [], "nothing typed");
+  eq(searchSounds("zzz"), [], "no match");
+  const near = searchSounds("nasal").map((p) => p.pct);
+  T(searchSounds("voiced").length > 50 && near.length > 10, "searches find plenty");
+  const warnIn = (name, labels, sounds, sym, nth, syms) => soundWarnings(chartGoals([entryOf(byName(name, nth), labels, syms)], cardFor), chartOf(...sounds))(sym);
+  eq(warnIn("Include place", ["don't", null, "velar"], [], "p"), [], "another place is fine");
+  eq(warnIn("Include place", ["don't", null, "velar"], [], "k").length, 1, "a ruled-out place warns");
+  eq(warnIn("Include place", ["don't", null, "velar"], ["k"], "ɡ").length, 1, "a card already broken warns about making it worse");
+  eq(warnIn("Include place", ["don't", null, "velar"], ["k"], "k"), [], "a sound on the chart has nothing to add");
+  eq(warnIn("Include place", ["do", 1, "velar"], [], "k"), [], "a floor doesn't warn");
+  eq(warnIn("Place limitations", [1, "velar"], [], "k"), [], "up to a limit is fine");
+  eq(warnIn("Place limitations", [1, "velar"], ["k"], "ɡ").length, 1, "past a limit warns");
+  eq(warnIn("Consonant Count Small", [3], ["p", "t"], "k"), [], "up to a count is fine");
+  eq(warnIn("Consonant Count Small", [3], ["p", "t", "k"], "m").length, 1, "past a count warns");
+  eq(warnIn("Consonant Count Small", [3], ["p", "t", "k"], "a"), [], "a vowel isn't a consonant");
+  eq(warnIn("Open cells", [0], ["p", "t", "m"], "k"), [], "open cells never warn");
+  for (const card of cards) for (const s of ["k", "a", "kʷ"]) { const e = card.slots.length && !card.modifier && !card.curse ? [entryOf(card, card.slots.map((x) => (x.options ? x.options[0] : 1)))] : []; const w = e.length ? soundWarnings(chartGoals(e, cardFor), chartOf())(s) : []; T(w.every((x) => typeof x === "string" && !/undefined|NaN|null|Infinity/.test(x)), "warning wording for " + card.name + ": " + w.join(" ")); } }
 // A chart for each random deck: at the card count, and once the pile runs out. Finding no chart doesn't prove there
 // isn't one. With "why" as the last argument, each such deck is cut down to the fewest cards that still have no chart.
 const solves = (deck, effort) => solveChart(deck, cardFor, effort).ok;

@@ -503,10 +503,75 @@ button.opt.pick.hit { background: var(--suit); color: var(--paper); }
 .chart thead th { min-width: 76px; vertical-align: bottom; text-align: center; }
 .chart tbody th { position: sticky; left: 0; z-index: 1; background: var(--paper); text-align: right; white-space: nowrap; }
 .chart td { min-width: 76px; height: 54px; padding: 5px 8px; border: 1px solid var(--line); text-align: center; }
+.chart thead td { height: auto; padding: 0; }
 .chart td.open { background: color-mix(in srgb, var(--line) 22%, transparent); }
 .cell-in { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 10px; max-width: 190px; margin-inline: auto; }
-.snd { font-family: var(--f-text); font-size: 23px; line-height: 1.3; cursor: default; }
+.snd {
+  font-family: var(--f-text); font-size: 23px; line-height: 1.3; color: inherit; background: none; border: 0; padding: 0 3px; border-radius: 5px;
+  cursor: grab; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.snd:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .snd.mod { font-size: 18px; }
+.snd.flying { visibility: hidden; }
+.snd.lifted { opacity: .3; }
+.snd.arrive { animation: snd-arrive .32s ease-out; }
+@keyframes snd-arrive { 0% { transform: scale(1.5); color: var(--accent); } 100% { transform: none; } }
+.chart td.drop-cell { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.chart-sheet.drop-on { outline: 2px dashed var(--accent); outline-offset: 3px; }
+.chart-sheet:focus { outline: none; }
+.build-main { display: grid; gap: 16px; min-width: 0; align-content: start; }
+.palette { position: sticky; top: 14px; z-index: 6; background: var(--paper); border-radius: 12px; box-shadow: var(--shadow); padding: 10px 12px; display: grid; gap: 8px; min-width: 0; }
+.pal-bar { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.pal-bar .btn { flex: none; }
+.chev { width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(1px) rotate(-135deg); transition: transform .15s; }
+[aria-expanded="false"] > .chev { transform: translateY(-2px) rotate(45deg); }
+#soundSearch { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 7px 10px; color: var(--ink); background: var(--table); border: 1px solid var(--line); border-radius: 8px; }
+.pal-body { max-height: min(44vh, 440px); overflow: auto; min-width: 0; display: grid; gap: 14px; align-content: start; overscroll-behavior: contain; }
+.pal-body[hidden] { display: none; }
+.pal-note { margin: 0; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.pal-chart { border-collapse: collapse; }
+.pal-chart caption { font-family: var(--f-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); text-align: left; padding-bottom: 4px; }
+.pal-chart th { font-family: var(--f-mono); font-weight: 500; font-size: 10.5px; line-height: 1.2; color: var(--muted); padding: 3px 5px; background: var(--paper); }
+.pal-chart thead th { position: sticky; top: 0; z-index: 2; vertical-align: bottom; text-align: center; }
+.pal-chart tbody th { position: sticky; left: 0; z-index: 1; text-align: right; max-width: 84px; }
+.pal-corner { position: sticky; left: 0; top: 0; z-index: 3; background: var(--paper); }
+.pal-chart td:not(.pal-corner) { border: 1px solid var(--line); padding: 2px; text-align: center; min-width: 67px; }
+.pal-in { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; width: 63px; margin-inline: auto; }
+.pal-snd {
+  font-family: var(--f-text); font-size: 18px; line-height: 1; width: 31px; height: 32px; padding: 0; color: var(--ink); background: none; border: 0; border-radius: 6px;
+  cursor: grab; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.pal-snd:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.pal-res {
+  display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; column-gap: 10px; align-items: baseline; width: 100%; text-align: left; font: inherit; color: var(--ink);
+  background: none; border: 0; border-bottom: 1px solid var(--line); padding: 5px 8px; cursor: grab; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.pal-res:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.palette:has(#soundSearch:focus) .pal-res:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.pal-res .sym { font-size: 21px; line-height: 1.2; }
+.pal-res .nm { font-size: 14.5px; line-height: 1.3; }
+.pal-res .pc { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.pal-res .warn { grid-column: 2 / -1; font-size: 13px; line-height: 1.3; color: var(--muted); }
+.pal-res .warn:empty { display: none; }
+.pal-empty, .pal-more { margin: 0; font-size: 14px; color: var(--muted); padding: 6px 8px; }
+.pal-snd.on, .pal-res.on { background: var(--accent); color: var(--accent-ink); }
+.pal-res.on .pc, .pal-res.on .warn { color: inherit; }
+.pal-snd.dim { opacity: .4; }
+.pal-res.dim .sym, .pal-res.dim .nm, .pal-res.dim .pc { opacity: .5; }
+.pal-snd.dim:hover, .pal-snd.dim:focus-visible { opacity: .85; }
+.snd-ghost {
+  position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; font-family: var(--f-text); font-size: 24px; line-height: 1; min-width: 42px; height: 42px; padding: 0 9px;
+  display: flex; align-items: center; justify-content: center; color: var(--ink); background: var(--paper); border: 2px solid var(--accent); border-radius: 10px; box-shadow: var(--shadow);
+}
+.snd-ghost.out { border-color: var(--danger); color: var(--danger); opacity: .8; }
+.snd-pop {
+  position: fixed; z-index: 60; width: min(250px, calc(100vw - 32px)); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow);
+  padding: 10px 12px; display: grid; gap: 4px; justify-items: start; font-size: 14px; line-height: 1.35;
+}
+.snd-pop[hidden] { display: none; }
+.snd-pop b { font-size: 21px; font-weight: 400; }
+.snd-pop .btn { margin-top: 6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .chart-empty { margin: 0; padding: 26px; border: 2px dashed var(--line); border-radius: 12px; color: var(--muted); font-style: italic; text-align: center; }
 .panel-scrim { position: fixed; inset: 0; z-index: 49; background: rgba(10, 12, 22, .55); }
 @media (min-width: 1200px) {
@@ -532,6 +597,7 @@ button.opt.pick.hit { background: var(--suit); color: var(--paper); }
   .notes-slot { height: 84px; }
 }
 @media (max-width: 560px) {
+  .pal-body { max-height: 34vh; }
   .board { grid-template-columns: 84px minmax(0, 1fr); gap: 16px; }
   .face.front { padding: 42px 20px 48px; }
   .card .rule { font-size: 19px; }
@@ -644,7 +710,17 @@ button.opt.pick.hit { background: var(--suit); color: var(--paper); }
         </div>
         <div class="hand" id="hand"></div>
       </aside>
-      <div class="chart-sheet" id="chartSheet"></div>
+      <div class="build-main">
+        <div class="palette" id="palette" role="group" aria-label="Add sounds">
+          <div class="pal-bar">
+            <button class="btn" id="ipaToggle" type="button" aria-expanded="true" aria-controls="palBody">IPA chart <span class="chev" aria-hidden="true"></span></button>
+            <input id="soundSearch" type="search" placeholder="Search sounds, like voiced velar or kʷ" aria-label="Search sounds by symbol or name" autocomplete="off" autocapitalize="off" spellcheck="false">
+          </div>
+          <div class="pal-body" id="palBody"></div>
+          <p class="pal-note" id="palNote"></p>
+        </div>
+        <div class="chart-sheet" id="chartSheet" role="group" tabindex="-1" aria-label="Your chart"></div>
+      </div>
       <aside class="build-side" id="buildProfile" aria-label="Language profile">
         <div class="side-top panel-only"><span></span><button class="btn ghost" data-close-panel type="button">Close</button></div>
       </aside>
@@ -654,6 +730,12 @@ button.opt.pick.hit { background: var(--suit); color: var(--paper); }
   <p class="credit">Phoneme cards use data from <a href="https://phoible.org" target="_blank" rel="noopener">PHOIBLE 2.0</a> (Moran and McCloy 2019), licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Trimmed to single sounds found in 3 or more languages, with frequencies counted per language.</p>
 </div>
 <div class="panel-scrim" id="panelScrim" hidden></div>
+<div class="snd-pop" id="soundPop" role="dialog" aria-labelledby="soundPopName" hidden>
+  <b id="soundPopName"></b>
+  <span id="soundPopInfo"></span>
+  <button class="btn" id="soundPopRemove" type="button">Remove</button>
+</div>
+<p class="sr-only" id="buildLive" aria-live="polite"></p>
 
 <dialog id="editor" aria-labelledby="edTitle">
   <form class="ed" method="dialog" id="edForm">
@@ -2516,13 +2598,13 @@ function plainSound(p) {
   return (p.airstream === "pulmonic" || p.airstream === "click") && !p.secondary.length && !p.nasalClick && !p.affricated &&
     !["aspirated", "breathy", "creaky", "long", "halfLong", "syllabic", "apical", "laminal", "preaspirated", "preglottalized", "prenasalized", "nasalized", "fortis", "lenis", "fronted", "backed"].some((k) => p[k]);
 }
-// Inside a cell: voiceless left, voiced right (unrounded left, rounded right), then modified sounds, most common first.
+// Inside a cell: voiceless left, voiced right (unrounded left, rounded right), then modified sounds, with the most common first in each.
 function cellSort(syms) {
   const rank = (s) => {
     const p = phonemeInfo(s) || describePhoneme(s);
     return [plainSound(p) ? 0 : 1, (p.cls === "vowel" ? p.rounded : p.voiced) ? 1 : 0, -(p.pct || 0)];
   };
-  return syms.map((s) => [rank(s), s]).sort(([a, x], [b, y]) => a[0] - b[0] || (a[0] ? a[2] - b[2] || a[1] - b[1] : a[1] - b[1]) || x.localeCompare(y)).map(([, s]) => s);
+  return syms.map((s) => [rank(s), s]).sort(([a, x], [b, y]) => a[0] - b[0] || (a[0] ? a[2] - b[2] || a[1] - b[1] : a[1] - b[1] || a[2] - b[2]) || x.localeCompare(y)).map(([, s]) => s);
 }
 // The lines to show on one axis: every merge or single line with a sound in it. A merged line sits where its first
 // line would, even if that line has no sounds.
@@ -2946,6 +3028,102 @@ function solveChart(entries, cardFor, opts) {
     if (!best.off) break;
   }
   return { ok: !best.off, chart: best.chart, status: deckStatus(entries, cardFor, best.chart, goals) };
+}
+
+/* What the build screen offers. paletteGrid is the IPA chart to pick from: every plain sound, with ejectives and
+   implosives in rows of their own, though they lock into the chart's plosive or fricative rows. Sounds with marks, like
+   aspirated or long, come from searchSounds. soundWarnings says what adding a sound would break. */
+const PALETTE_ROWS = CHART_LINES.rows.concat("ejective", "implosive");
+let paletteCache = null;
+function paletteGrid() {
+  if (paletteCache) return paletteCache;
+  const grid = (colsAll, rowsAll, spots) => {
+    const cells = new Map();
+    for (const [col, row, sym] of spots) { const k = col + "|" + row; if (cells.has(k)) cells.get(k).push(sym); else cells.set(k, [sym]); }
+    // The two sounds that make up the usual pair go first, voiceless left and voiced right, and the rarer ones below them.
+    cells.forEach((syms, k) => {
+      const sorted = cellSort(syms).map((x) => phonemeInfo(x)), side = (p) => (p.cls === "vowel" ? p.rounded : p.voiced);
+      const common = (want) => sorted.filter((p) => side(p) === want).sort((a, b) => b.pct - a.pct)[0];
+      const pair = [common(false), common(true)].filter(Boolean);
+      cells.set(k, pair.concat(sorted.filter((p) => !pair.includes(p))).map((p) => p.sym));
+    });
+    return { cols: colsAll.filter((c) => spots.some((x) => x[0] === c)), rows: rowsAll.filter((r) => spots.some((x) => x[1] === r)), cells };
+  };
+  const cons = [], vows = [];
+  for (const p of phonemes()) {
+    if (p.cls === "vowel") { if (plainSound(p)) vows.push([p.back, p.height, p.sym]); continue; }
+    if (plainSound(p)) cons.push([placeName(p.places), chartRow(p), p.sym]);
+    else if ((p.airstream === "ejective" || p.airstream === "implosive") && plainSound({ ...p, airstream: "pulmonic" })) cons.push([placeName(p.places), p.airstream, p.sym]);
+  }
+  paletteCache = { consonants: grid(CHART_LINES.cols, PALETTE_ROWS, cons), vowels: grid(CHART_LINES.vcols, CHART_LINES.vrows, vows) };
+  return paletteCache;
+}
+// Search reads the symbol and the name, so "voiced velar" and "kʷ" both work. A class name like coronal or sonorant
+// finds what's in it, unless it's also a line's own name, where it would pull in sounds from other lines.
+const soundWordCache = new Map();
+function soundWords(p) {
+  if (soundWordCache.has(p.sym)) return soundWordCache.get(p.sym);
+  const w = new Set(p.name.split(" "));
+  p.tags.forEach((t) => w.add(t));
+  const spot = chartSpot(p), [colAxis, rowAxis] = spot.vowel ? ["vcols", "vrows"] : ["cols", "rows"];
+  w.add(spot.row);
+  for (const [axis, line] of [[colAxis, spot.col], [rowAxis, spot.row]]) {
+    for (const [name, lines] of CHART_CLASSES[axis]) if (lines.includes(line) && !CHART_LINES[axis].includes(name)) w.add(name);
+  }
+  soundWordCache.set(p.sym, w);
+  return w;
+}
+// Without the retraction mark and tie bars, so /tʃ/ finds the table's /t̠ʃ/. A plain g finds /ɡ/.
+const looseSym = (s) => s.normalize("NFD").replace(/[̠͜͡]/g, "");
+function soundRank(p, token) {
+  const sym = looseSym(token).replace(/g/g, "ɡ"), own = looseSym(p.sym);
+  if (!sym) return -1;
+  if (own === sym) return 0;
+  if (own.startsWith(sym)) return 1;
+  const words = soundWords(p);
+  if (words.has(token)) return 2;
+  for (const w of words) if (w.startsWith(token)) return 3;
+  return /[^\x00-\x7F]/.test(sym) && own.includes(sym) ? 4 : -1;
+}
+// Every sound matching all the words, closest match first, then most common first.
+function searchSounds(query) {
+  const tokens = query.normalize("NFD").toLowerCase().split(/[\s,/]+/).filter(Boolean);
+  if (!tokens.length) return [];
+  const hits = [];
+  for (const p of phonemes()) {
+    let rank = 0;
+    for (const t of tokens) { const r = soundRank(p, t); if (r < 0) { rank = -1; break; } rank = Math.max(rank, r); }
+    if (rank >= 0) hits.push({ p, rank });
+  }
+  return hits.sort((a, b) => a.rank - b.rank || b.p.pct - a.p.pct).map((h) => h.p);
+}
+// Only limits can break. Floors wait for more sounds, and open cells swing as sounds arrive.
+function askCanBreak(a) {
+  if (a.mandate) return false;
+  if (a.total) return CHART_TOTALS.has(a.total) && !FLOOR_TOTALS.has(a.total) && !SWINGING_TOTALS.has(a.total);
+  return a.max != null || a.flag === "not symmetric";
+}
+function warnText(name, a, r) {
+  if (a.total) return `${name} ${a.min === a.max ? "asks for" : "allows at most"} ${countPhrase(countLabel(a.total), a.max)}, and this would make ${r.have}.`;
+  const label = askLabel(a.key);
+  if (r.symmetric) return `${name} asks for no symmetrical set of ${label}, and this would make one.`;
+  if (a.max === 0) return `${name} ${splitKey(a.key)[0] === "cell" ? "leaves out" : "rules out"} ${label}.`;
+  return `${name} ${a.min === a.max ? "asks for exactly" : "allows at most"} ${a.max} ${label}, and this would make ${r.have}.`;
+}
+// Returns a function from a sound to what adding it would break: one reason for each limit it breaks, or breaks further.
+function soundWarnings(goals, chart) {
+  const asks = goals.flatMap((g) => (g.later ? [] : g.asks.filter(askCanBreak).map((a) => ({ a, name: g.entry.name }))));
+  const before = chartFacts(chart, true);
+  const was = asks.map((x) => askState(x.a, before));
+  return (sym) => {
+    if (!asks.length || before.has.has(sym)) return [];
+    const facts = chartFacts({ ...chart, sounds: chart.sounds.concat(sym) }, true), out = new Set();
+    asks.forEach((x, i) => {
+      const r = askState(x.a, facts);
+      if (r.state === "broken" && (was[i].state !== "broken" || r.off > was[i].off)) out.add(warnText(x.name, x.a, r));
+    });
+    return [...out];
+  };
 }
 
 /* ---------- Dice ---------- */
@@ -5144,7 +5322,9 @@ function syncPhase() {
     $(b ? "buildProfile" : "deckBody").append($("profile"));
     $("profIntro").textContent = PROFILE_INTRO[b ? "build" : "cards"];
     closePanels();
+    closeSoundPop(false);
     armClear(null);
+    if (!b) $("soundSearch").value = "";
     if (b) clearDice();
     else if (!state.current) setTrayIdle();
   }
@@ -5152,8 +5332,7 @@ function syncPhase() {
   else if (!state.current && !state.busy) idlePrompt();
 }
 function renderBuild() {
-  const deck = deckInOrder(), c = state.deck.length, sounds = state.chart.sounds.length;
-  $("buildCount").textContent = `${c} card${c === 1 ? "" : "s"} · ${sounds} sound${sounds === 1 ? "" : "s"}`;
+  const deck = deckInOrder();
   $("hand").innerHTML = deck.map((e) => {
     const rank = e.rank || rankFor(e.category || ""), note = curseNote(e);
     return `<article class="mini" style="--suit:${suitFor(rank)}">
@@ -5164,12 +5343,14 @@ function renderBuild() {
       ${note ? `<ul>${note}</ul>` : ""}
     </article>`;
   }).join("");
-  renderChart();
+  chartChanged(false);
+  palette.goals = null;
+  renderPalette();
 }
+const soundInfoText = (p) => `${p.name}${p.pct != null ? `, in ${fmtPct(p.pct)} of languages` : ""}`;
 function soundHTML(sym) {
-  const p = phonemeInfo(sym) || describePhoneme(sym);
-  const what = `/${sym}/, ${p.name}${p.pct != null ? `, in ${fmtPct(p.pct)} of languages` : ""}`;
-  return `<span class="snd${plainSound(p) ? "" : " mod"}" title="${esc(what)}">${esc(sym)}</span>`;
+  const p = phonemeInfo(sym) || describePhoneme(sym), cls = (plainSound(p) ? "" : " mod") + (soundFlying.has(sym) ? " flying" : "");
+  return `<button class="snd${cls}" type="button" data-snd="${esc(sym)}" data-from="chart" title="${esc(`/${sym}/, ${soundInfoText(p)}`)}">${esc(sym)}</button>`;
 }
 // A merged line's heading lists the lines inside it when hovered.
 const lineHead = (line, attrs) => `<th ${attrs}${line.lines.length > 1 ? ` title="${esc(line.lines.join(", "))}"` : ""}>${esc(line.name)}</th>`;
@@ -5177,7 +5358,8 @@ function chartTable(part, label) {
   const head = part.cols.map((c) => lineHead(c, `scope="col"`)).join("");
   const rows = part.rows.map((r) => `<tr>${lineHead(r, `scope="row"`)}${part.cols.map((c) => {
     const syms = part.cells.get(c.id + "|" + r.id);
-    return syms ? `<td><div class="cell-in">${cellSort(syms).map(soundHTML).join("")}</div></td>` : `<td class="open" aria-label="Open cell"></td>`;
+    const at = `data-c="${esc(c.id)}" data-r="${esc(r.id)}"`;
+    return syms ? `<td ${at}><div class="cell-in">${cellSort(syms).map(soundHTML).join("")}</div></td>` : `<td ${at} class="open" aria-label="Open cell"></td>`;
   }).join("")}</tr>`).join("");
   return `<section class="chart-part" aria-label="${esc(label)}"><h3>${esc(label)}</h3><div class="chart-scroll"><table class="chart"><thead><tr><td aria-hidden="true" style="border:0"></td>${head}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
@@ -5186,7 +5368,301 @@ function renderChart() {
   const parts = [];
   if (consonants.rows.length) parts.push(chartTable(consonants, "Consonants"));
   if (vowels.rows.length) parts.push(chartTable(vowels, "Vowels"));
-  $("chartSheet").innerHTML = parts.length ? parts.join("") : `<p class="chart-empty">No sounds yet. Your consonants and vowels will appear here as you add them.</p>`;
+  $("chartSheet").innerHTML = parts.length ? parts.join("") : `<p class="chart-empty">No sounds yet. Tap a sound above or drag it here, and it locks into its place and manner.</p>`;
+}
+/* Adding sounds: the IPA chart and search, tap or Enter to add, or drag onto the chart. A sound always locks into its
+   own place and manner, wherever on the chart it's dropped. Dragging a sound off the chart removes it, and tapping one
+   on the chart shows its name and a Remove button. Touch needs a short hold before a drag, so a swipe still scrolls. */
+const SEARCH_SHOW = 40;
+const palette = { goals: null, warn: null, open: ls.get("pc.ipaOpen", true) !== false, hits: [], html: "" };
+const soundFlying = new Set();
+function warningsFor(sym) {
+  if (!palette.warn) {
+    if (!palette.goals) palette.goals = chartGoals(state.deck, cardById);
+    palette.warn = soundWarnings(palette.goals, state.chart);
+  }
+  return palette.warn(sym);
+}
+// Draws the chart and the sound count, after the sounds change (save) or when the screen redraws.
+function chartChanged(save) {
+  closeSoundPop(false);
+  const c = state.deck.length, n = state.chart.sounds.length;
+  $("buildCount").textContent = `${c} card${c === 1 ? "" : "s"} · ${n} sound${n === 1 ? "" : "s"}`;
+  renderChart();
+  palette.warn = null;
+  if (save) { saveChart(); refreshPalette(); }
+}
+const palCell = (syms) => `<div class="pal-in">${syms.map((s) => `<button class="pal-snd" type="button" data-snd="${esc(s)}" data-from="palette">${esc(s)}</button>`).join("")}</div>`;
+function palTable(part, label) {
+  const head = part.cols.map((c) => `<th scope="col">${esc(c)}</th>`).join("");
+  const rows = part.rows.map((r) => `<tr><th scope="row">${esc(r)}</th>${part.cols.map((c) => {
+    const syms = part.cells.get(c + "|" + r);
+    return syms ? `<td>${palCell(syms)}</td>` : "<td></td>";
+  }).join("")}</tr>`).join("");
+  return `<table class="pal-chart"><caption>${esc(label)}</caption><thead><tr><td class="pal-corner"></td>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+function ipaHTML() {
+  if (!palette.html) { const g = paletteGrid(); palette.html = palTable(g.consonants, "Consonants") + palTable(g.vowels, "Vowels"); }
+  return palette.html;
+}
+const resultHTML = (p) => `<button class="pal-res" type="button" data-snd="${esc(p.sym)}" data-from="palette"><span class="sym">${esc(p.sym)}</span><span class="nm">${esc(p.name)}</span><span class="pc">${esc(fmtPct(p.pct))}</span><span class="warn"></span></button>`;
+// Draws what the palette should show. The buttons stay in place while sounds are added, so focus and scrolling hold.
+function renderPalette() {
+  const q = $("soundSearch").value.trim(), body = $("palBody");
+  $("ipaToggle").setAttribute("aria-expanded", String(palette.open && !q));
+  const view = q ? "search:" + q : palette.open ? "ipa" : "none";
+  if (body.dataset.view !== view) {
+    body.dataset.view = view;
+    body.hidden = view === "none";
+    if (view === "ipa") body.innerHTML = ipaHTML();
+    else if (view === "none") body.innerHTML = "";
+    else {
+      palette.hits = searchSounds(q);
+      const n = palette.hits.length;
+      body.innerHTML = !n ? `<p class="pal-empty">No sound matches that. Try a name, like voiced velar, or a symbol.</p>`
+        : `<div class="pal-list">${palette.hits.slice(0, SEARCH_SHOW).map(resultHTML).join("")}</div>${n > SEARCH_SHOW ? `<p class="pal-more">The ${SEARCH_SHOW} most common of ${n}. Add a word to narrow it down.</p>` : ""}`;
+    }
+    body.scrollTop = 0;
+  }
+  refreshPalette();
+}
+// Marks each sound shown as on the chart, or dimmed with what it would break.
+function refreshPalette() {
+  const body = $("palBody"), has = new Set(state.chart.sounds), view = body.dataset.view;
+  let dimmed = false;
+  body.querySelectorAll("[data-snd]").forEach((b) => {
+    const sym = b.dataset.snd, on = has.has(sym), p = phonemeInfo(sym) || describePhoneme(sym), say = on ? "" : warningsFor(sym).join(" ");
+    if (say) dimmed = true;
+    b.classList.toggle("on", on);
+    b.classList.toggle("dim", !!say);
+    b.setAttribute("aria-pressed", String(on));
+    b.title = `/${sym}/, ${soundInfoText(p)}.${on ? " On the chart. Tap to remove." : ""}${say ? " " + say : ""}`;
+    b.setAttribute("aria-label", b.title);
+    const w = b.querySelector(".warn");
+    if (w) w.textContent = on ? "On the chart. Tap to remove." : say;
+  });
+  $("palNote").hidden = view === "none";
+  $("palNote").textContent = (view === "ipa" ? "Tap a sound or drag it onto the chart. Sounds with marks, like aspirated or long, are in search." : "Tap a sound or drag it onto the chart. Enter adds the top one.")
+    + (dimmed ? " Dimmed sounds would break a card, and you can still add them." : "");
+}
+const liveSay = (msg) => { $("buildLive").textContent = msg; };
+function addSound(sym, from) {
+  const p = phonemeInfo(sym) || describePhoneme(sym);
+  if (state.phase !== "build" || !p || state.chart.sounds.includes(sym)) return;
+  const warn = warningsFor(sym), fly = !RM && from;
+  if (fly) soundFlying.add(sym);
+  state.chart = { ...state.chart, sounds: state.chart.sounds.concat(sym) };
+  chartChanged(true);
+  const el = chartSoundEl(sym);
+  if (el) revealSound(el);
+  if (fly) flySound(sym, from);
+  liveSay(`/${sym}/ added, ${p.name}.${warn.length ? " " + warn.join(" ") : ""}`);
+  if (warn.length) toast(warn.join(" "), 4500);
+}
+function removeSound(sym) {
+  if (state.phase !== "build" || !state.chart.sounds.includes(sym)) return;
+  state.chart = { ...state.chart, sounds: state.chart.sounds.filter((s) => s !== sym) };
+  chartChanged(true);
+  liveSay(`/${sym}/ removed.`);
+}
+const chartSoundEl = (sym) => $("chartSheet").querySelector(`[data-snd="${CSS.escape(sym)}"]`);
+// Brings a sound into view, clear of the palette stuck to the top of the screen.
+function revealSound(el) {
+  const box = el.closest(".chart-scroll");
+  if (box) {
+    const r = el.getBoundingClientRect(), b = box.getBoundingClientRect(), head = box.querySelector("tbody th");
+    const left = b.left + (head ? head.offsetWidth : 0) + 6;
+    if (r.left < left) box.scrollLeft -= left - r.left; else if (r.right > b.right - 6) box.scrollLeft += r.right - b.right + 6;
+  }
+  const r = el.getBoundingClientRect(), top = $("palette").getBoundingClientRect().bottom + 8;
+  if (r.top < top) scrollBy(0, r.top - top); else if (r.bottom > innerHeight - 8) scrollBy(0, r.bottom - innerHeight + 8);
+}
+function soundGhost(sym) {
+  const g = document.createElement("div");
+  g.className = "snd-ghost"; g.textContent = sym; g.setAttribute("aria-hidden", "true");
+  document.body.append(g);
+  return g;
+}
+const ghostAt = (x, y, g) => `translate(${x - g.offsetWidth / 2}px, ${y - g.offsetHeight / 2}px)`;
+const rectMid = (r) => [r.left + r.width / 2, r.top + r.height / 2];
+// The sound flies from where it was to its cell, and appears there when it lands.
+function flySound(sym, from) {
+  const land = () => {
+    soundFlying.delete(sym);
+    const now = chartSoundEl(sym);
+    if (now) { now.classList.remove("flying"); now.classList.add("arrive"); }
+  };
+  const el = chartSoundEl(sym);
+  if (!el) { land(); return; }
+  const g = soundGhost(sym), [ax, ay] = rectMid(from), [bx, by] = rectMid(el.getBoundingClientRect());
+  const a = g.animate([{ transform: ghostAt(ax, ay, g) }, { transform: ghostAt(bx, by, g) + " scale(.7)", opacity: .7 }], { duration: 240, easing: "cubic-bezier(.3,.7,.3,1)" });
+  a.onfinish = a.oncancel = () => { g.remove(); land(); };
+}
+function ghostBack(g, r) {
+  if (RM || !r) { g.remove(); return; }
+  const [x, y] = rectMid(r);
+  const a = g.animate([{ transform: g.style.transform }, { transform: ghostAt(x, y, g), opacity: .3 }], { duration: 170, easing: "ease-out" });
+  a.onfinish = a.oncancel = () => g.remove();
+}
+
+const DRAG_START = 6, HOLD_MS = 220, EDGE = 56;
+let soundDrag = null, dragEndedAt = -1e4;
+function soundPointerDown(e) {
+  const el = e.target.closest("[data-snd]");
+  if (!el || e.button || soundDrag || state.phase !== "build") return;
+  // A sound already on the chart stays put in the palette, where tapping it removes it.
+  if (el.dataset.from === "palette" && state.chart.sounds.includes(el.dataset.snd)) return;
+  soundDrag = { sym: el.dataset.snd, from: el.dataset.from, el, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, touch: e.pointerType !== "mouse", live: false, hold: 0 };
+  if (soundDrag.touch) soundDrag.hold = setTimeout(startSoundDrag, HOLD_MS);
+  addEventListener("pointermove", soundPointerMove);
+  addEventListener("pointerup", soundPointerUp);
+  addEventListener("pointercancel", soundPointerCancel);
+}
+function startSoundDrag() {
+  const d = soundDrag;
+  if (!d || d.live || !d.el.isConnected) return;
+  d.live = true;
+  closeSoundPop(false);
+  d.rect = d.el.getBoundingClientRect();
+  d.ghost = soundGhost(d.sym);
+  if (d.from === "chart") d.el.classList.add("lifted");
+  else {
+    $("chartSheet").classList.add("drop-on");
+    // The cell it will lock into, if that cell is on show yet.
+    const spot = chartSpot(phonemeInfo(d.sym) || describePhoneme(d.sym)), [colAxis, rowAxis] = spot.vowel ? ["vcols", "vrows"] : ["cols", "rows"];
+    const c = lineGroup(state.chart, colAxis, spot.col).join("+"), r = lineGroup(state.chart, rowAxis, spot.row).join("+");
+    $("chartSheet").querySelectorAll(`.chart-part[aria-label="${spot.vowel ? "Vowels" : "Consonants"}"] td[data-c]`).forEach((td) => { if (td.dataset.c === c && td.dataset.r === r) td.classList.add("drop-cell"); });
+  }
+  placeGhost();
+  dragEdgeLoop();
+}
+const overChart = (x, y) => { const at = document.elementFromPoint(x, y); return !!(at && at.closest("#chartSheet")); };
+function placeGhost() {
+  const d = soundDrag;
+  d.ghost.style.transform = ghostAt(d.x, d.y, d.ghost);
+  d.ghost.classList.toggle("out", d.from === "chart" && !overChart(d.x, d.y));
+}
+// Near the top or bottom of the screen the page scrolls, so a long chart stays in reach.
+function dragEdgeLoop() {
+  const d = soundDrag;
+  if (!d || !d.live) return;
+  const dy = d.y > innerHeight - EDGE ? 9 : d.y < EDGE ? -9 : 0;
+  if (dy) { scrollBy(0, dy); placeGhost(); }
+  requestAnimationFrame(dragEdgeLoop);
+}
+function soundPointerMove(e) {
+  const d = soundDrag;
+  if (!d || e.pointerId !== d.id) return;
+  d.x = e.clientX; d.y = e.clientY;
+  if (d.live) { placeGhost(); return; }
+  if (Math.hypot(d.x - d.x0, d.y - d.y0) <= DRAG_START) return;
+  if (d.touch) endSoundDrag(); // the finger moved before the hold: it's a swipe, so let it scroll
+  else startSoundDrag();
+}
+function endSoundDrag() {
+  const d = soundDrag;
+  soundDrag = null;
+  clearTimeout(d.hold);
+  removeEventListener("pointermove", soundPointerMove);
+  removeEventListener("pointerup", soundPointerUp);
+  removeEventListener("pointercancel", soundPointerCancel);
+  if (d.live) {
+    dragEndedAt = performance.now();
+    d.el.classList.remove("lifted");
+    $("chartSheet").classList.remove("drop-on");
+    $("chartSheet").querySelectorAll(".drop-cell").forEach((td) => td.classList.remove("drop-cell"));
+  }
+  return d;
+}
+function soundPointerUp(e) {
+  if (!soundDrag || e.pointerId !== soundDrag.id) return;
+  const d = endSoundDrag();
+  if (!d.live) return;
+  const over = overChart(d.x, d.y);
+  if (d.from === "palette" && over) {
+    const r = d.ghost.getBoundingClientRect();
+    d.ghost.remove();
+    addSound(d.sym, r);
+  } else if (d.from === "chart" && !over) {
+    d.ghost.remove();
+    removeSound(d.sym);
+  } else ghostBack(d.ghost, d.rect);
+}
+function soundPointerCancel(e) {
+  if (!soundDrag || e.pointerId !== soundDrag.id) return;
+  const d = endSoundDrag();
+  if (d.live) ghostBack(d.ghost, d.rect);
+}
+// A held finger mustn't scroll the page once the drag has begun.
+document.addEventListener("touchmove", (e) => { if (soundDrag && soundDrag.live) e.preventDefault(); }, { passive: false });
+document.addEventListener("contextmenu", (e) => { if (soundDrag) e.preventDefault(); });
+
+// A sound on the chart, tapped: its name and a Remove button.
+let popSym = null;
+function openSoundPop(el) {
+  const sym = el.dataset.snd, pop = $("soundPop");
+  popSym = sym;
+  $("soundPopName").textContent = `/${sym}/`;
+  $("soundPopInfo").textContent = soundInfoText(phonemeInfo(sym) || describePhoneme(sym)) + ".";
+  pop.hidden = false;
+  const r = el.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+  pop.style.left = Math.max(16, Math.min(innerWidth - w - 16, r.left + r.width / 2 - w / 2)) + "px";
+  pop.style.top = (r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - h - 6) : r.bottom + 6) + "px";
+  $("soundPopRemove").focus({ preventScroll: true });
+}
+function closeSoundPop(refocus) {
+  if (popSym == null) return;
+  const sym = popSym;
+  popSym = null;
+  $("soundPop").hidden = true;
+  if (refocus) { const el = chartSoundEl(sym); if (el) el.focus({ preventScroll: true }); }
+}
+// Focus moves to the next sound along, so a keyboard player can keep going.
+function removeFromChart(sym) {
+  const all = [...$("chartSheet").querySelectorAll("[data-snd]")].map((b) => b.dataset.snd), at = all.indexOf(sym), next = all[at + 1] || all[at - 1];
+  removeSound(sym);
+  ((next && chartSoundEl(next)) || $("chartSheet")).focus({ preventScroll: true });
+}
+function wirePalette() {
+  $("ipaToggle").addEventListener("click", () => {
+    // While searching, the button goes back to the chart.
+    if ($("soundSearch").value.trim()) { $("soundSearch").value = ""; palette.open = true; } else palette.open = !palette.open;
+    ls.set("pc.ipaOpen", palette.open);
+    renderPalette();
+  });
+  $("soundSearch").addEventListener("input", renderPalette);
+  $("soundSearch").addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.target.value = ""; renderPalette(); return; }
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const top = palette.hits[0], b = $("palBody").querySelector("[data-snd]");
+    if (!e.target.value.trim() || !top || !b) return;
+    if (state.chart.sounds.includes(top.sym)) { toast(`/${top.sym}/ is already on the chart.`); return; }
+    addSound(top.sym, b.getBoundingClientRect());
+    e.target.select();
+  });
+  for (const id of ["palBody", "chartSheet"]) $(id).addEventListener("pointerdown", soundPointerDown);
+  $("palBody").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-snd]");
+    if (!b || performance.now() - dragEndedAt < 300) return;
+    if (state.chart.sounds.includes(b.dataset.snd)) removeSound(b.dataset.snd); else addSound(b.dataset.snd, b.getBoundingClientRect());
+  });
+  $("chartSheet").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-snd]");
+    if (!b || performance.now() - dragEndedAt < 300) return;
+    const same = popSym === b.dataset.snd;
+    closeSoundPop(false);
+    if (!same) openSoundPop(b);
+  });
+  $("chartSheet").addEventListener("keydown", (e) => {
+    const b = e.target.closest("[data-snd]");
+    if (b && (e.key === "Delete" || e.key === "Backspace")) { e.preventDefault(); removeFromChart(b.dataset.snd); }
+  });
+  $("soundPopRemove").addEventListener("click", () => { if (popSym != null) { const s = popSym; closeSoundPop(false); removeFromChart(s); } });
+  // Anything outside the pop closes it. A sound on the chart is left to the click above, which toggles it.
+  document.addEventListener("pointerdown", (e) => { if (popSym != null && !e.target.closest("#soundPop, [data-from='chart']")) closeSoundPop(false); });
+  addEventListener("scroll", () => closeSoundPop(false), { passive: true });
+  addEventListener("resize", () => closeSoundPop(false));
 }
 // Below 1200 px, the cards and the profile are panels that slide in.
 let panelFrom = null;
@@ -5259,9 +5735,9 @@ function renderPreview() {
 
 /* ---------- Toast ---------- */
 let toastTimer;
-function toast(msg) {
+function toast(msg, ms) {
   const t = $("toast"); t.textContent = msg; t.classList.add("show");
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), ms || 2600);
 }
 
 /* ---------- Wiring ---------- */
@@ -5323,6 +5799,7 @@ for (const id of ["clearBtn", "buildClearBtn"]) $(id).addEventListener("click", 
   const b = $(id);
   if (b.dataset.armed === "1") { armClear(null); clearDeck(); } else armClear(b);
 });
+wirePalette();
 $("cardsPanelBtn").addEventListener("click", () => openPanel("buildCards", $("cardsPanelBtn")));
 $("profilePanelBtn").addEventListener("click", () => openPanel("buildProfile", $("profilePanelBtn")));
 $("panelScrim").addEventListener("click", closePanels);
@@ -5361,7 +5838,10 @@ $("saveLibBtn").addEventListener("click", () => {
 document.addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if ($("editor").open || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-  if (building()) { if (e.key === "Escape") closePanels(); return; }
+  if (building()) {
+    if (e.key === "Escape") { if (popSym != null) closeSoundPop(true); else closePanels(); }
+    return;
+  }
   const k = e.key.toLowerCase();
   if (k === "d") draw();
   else if (k === "k") keep();
