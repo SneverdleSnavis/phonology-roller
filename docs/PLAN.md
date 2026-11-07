@@ -1,6 +1,6 @@
 # Phonology Challenge: card expansion plan
 
-As of 2026-11-04 (Phases 1 to 7 built; Phase 8, motion and sound, is in progress, sessions 1 to 5 of 6 done). Editable copy: [Claude Doc](https://claude.ai/artifact/6R1fk5PSq4ZNwtJ4TxJ9CR). This file is the repo snapshot of that doc; if they differ, ask which one is current.
+As of 2026-11-06 (Phases 1 to 7 built; Phase 8, motion and sound, has sessions 1 to 5 of 6 done, with session 6 parked; Phase 9, the phonology build phase, is planned and comes next). Editable copy: [Claude Doc](https://claude.ai/artifact/6R1fk5PSq4ZNwtJ4TxJ9CR). This file is the repo snapshot of that doc; if they differ, ask which one is current.
 
 ## Where things stand
 
@@ -13,13 +13,14 @@ As of 2026-11-04 (Phases 1 to 7 built; Phase 8, motion and sound, is in progress
 - **Phase 5, done:** 21 new cards (93 in all): two gap cards, templates for syllable size, codas and hiatus, four tone cards, rule-interaction and morphology cards, and cards for each coverage gap. Extrametricality now waits for a foot-based stress system. The new card wording is a first draft for the user to reword. Details and the new interpretations are in "Phase 5 as built".
 - **Phase 6, done:** 3 modifier cards (96 in all): Re-roll, Flip and Free pick, marked with a new `modifier=` tag. Re-roll and Flip change a kept card, checked against the deck without it, and save over the old entry with a note of what it said before. Free pick gives a token for choosing the next option yourself. Consonant harmony now has a `[do/don't]`. Details and the interpretations behind them are in "Phase 6 as built".
 - **Phase 8, in progress:** motion and sound. The user chose arcade-style effects, a full sound set on by default, big curse moments, and flourishes for rare outcomes, the top face and deck milestones. Sessions 1 to 5 of 6 are done and on the [preview page](https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv). See "Motion and sound".
-- **Next step:** build Phase 8 one session at a time, starting with the first session not marked done under "Sessions" in "Motion and sound". Each session republishes the preview page; the live page changes only in the last one. Separately, the user plays the game layer and checks the interpretations under "Phase 7 as built", then tunes `copies=` and the curse wording in Edit cards. The interpretations under "Phase 3 as built", "Phase 5 as built" and "Phase 6 as built" still need the user's check too. Beyond Phase 8, nothing is planned; see "Open questions" and "More ideas".
+- **Phase 9, planned:** the phonology build phase, where the player builds the phoneme chart their cards describe. See "Phonology build phase (Phase 9)".
+- **Next step:** build Phase 9 one session at a time, starting with the first session not marked done under "Sessions" in "Phonology build phase (Phase 9)". Each session republishes the preview page. Phase 8 session 6 (going live) and the other open items are saved under "Parked for later" until the user returns to them.
 
 ## Summary
 
 The roller gets a **language profile**: a running record of what your kept cards have committed the language to. The profile does three jobs. It removes impossible cards from the pile, it crosses out options that would contradict earlier cards, and it makes phoneme cards possible.
 
-Around that core, the plan adds six new card types, fills coverage gaps in the current 57 cards, and fixes cards whose wording or dice don't work. Work is split into eight phases, and the first one needs no profile at all.
+Around that core, the plan adds six new card types, fills coverage gaps in the current 57 cards, and fixes cards whose wording or dice don't work. Work is split into nine phases, and the first one needs no profile at all.
 
 ## Decisions made
 
@@ -274,6 +275,164 @@ Preview page: https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv
 - This session waits until the user has played the preview. Follow "The app" in `CLAUDE.md` to read and republish the live page.
 - Publishing replaces the code only. The user's deck, kept in the live page's own storage, stays.
 
+## Phonology build phase (Phase 9)
+
+Phase 9 adds the game's second half: after enough kept cards, the player builds the actual phoneme chart their cards describe. The player drags sounds onto a central chart, each sound locks into its place and manner, and each kept card shows live whether the chart satisfies it. Status: planned, not started.
+
+### Decided (2026-11-06)
+
+- **Getting there:** when the deck reaches the card count, a prompt offers **Build** or **Draw one more**. Once the player builds, the deck is locked. Clearing the deck still starts over.
+- **Sounds that break a card:** the sound still locks in and the card shows as broken, with the reason. Sounds that would break a card are dimmed in the IPA chart and search as a warning. The player can't finish while anything is broken.
+- **Cards the chart can't settle:** stress, tone, phonotactics, sound rules and morphology cards stay in the hand, marked "for later". They don't block finishing, and later phases can settle them.
+- **Finishing:** Finish opens when every chart card is settled and nothing is broken. It shows the final chart and a summary to copy as text.
+- **Card count:** 12 kept cards for now, set by one constant (`BUILD_AT`). It may tie in with the parked question about a fixed challenge size.
+- **Settled cards:** they fade and tuck to the bottom of the hand for now, kept in one CSS class so the look is easy to swap.
+- **Natural classes:** the classes stick to categories established by phonetics. Trills and taps are not approximants.
+
+### The screen
+
+```
++--------------+--------------------------------------+----------------+
+| YOUR CARDS   | [ IPA chart v ]  [ Search sounds... ]|  LANGUAGE      |
+| overlapping, |                                      |  PROFILE       |
+| hover brings |        labial  coronal  velar        |  stays in      |
+| one to top   | stop    p b     t d      k g         |  view for      |
+|              | nasal    m       n        ŋ          |  reference     |
+| settled      |                                      |                |
+| broken       | vowels   i       u                   |                |
+| for later    |          e       o                   |                |
+|              |              a                       |  [ Finish ]    |
++--------------+--------------------------------------+----------------+
+```
+
+- **Below 1200 px wide:** the cards and profile become panels that slide in.
+- **On a phone:** the chart fills the screen, with tabs for Cards and Profile. There's no hover on touch, so tapping a card brings it to the top.
+
+### The chart
+
+**It grows as sounds arrive.** Only columns and rows with a sound in them show. All of them at once would be about 15 columns across, too wide for the centre of the screen, and most languages will use far fewer.
+
+- **Columns:** the 12 `@place` values without "dorsal" (no sound in the table has that place), plus alveolo-palatal and epiglottal, plus labial-velar and labial-palatal.
+- **Rows:** plosive, nasal, trill, tap, fricative, lateral fricative, affricate, lateral affricate, glide, approximant, lateral approximant, lateral tap, click.
+- **Vowels:** a second chart below the consonants, with the 7 heights by 3 backness values and the rounded sound on the right of each pair.
+
+**What the data means for the chart** (measured on the bundled table of 871 segments, 659 of them consonants and 212 vowels):
+
+- **Cells hold several sounds.** 480 of the 659 consonants carry something extra, like /tʰ/ or /kʷ/, and alveolar plosive alone has 55 candidates. Inside a cell, voiceless goes left, voiced goes right, and modified sounds follow.
+- **22 sounds have two places, including /w/ and /k͡p/.** That's why the labial-velar and labial-palatal columns exist. Merging lets the player move those sounds in with labial or velar, which is what many real charts do.
+- **"Approximant" has to split.** The app treats /j/, /w/ and /ɹ/ as one manner, so glide + liquid can't be a merge until glide becomes its own row. This is for the chart only: the profile's terms don't change.
+- **Search needs to work by name.** Most players can't type IPA, so search reads the symbol and the name ("voiced velar"), and shows the most common sounds first with their frequency.
+
+### Combining rows and columns
+
+Dragging one row or column header onto another combines them if every line involved fits one named class. The merged line takes the name of the smallest class that fits, and it can be split again. Valid targets light up during a drag. An invalid drop snaps back with a reason, such as "Alveolar and velar don't form a natural class."
+
+Class table, reviewed by the user on 2026-11-06. New classes should stick to categories established by phonetics:
+
+| Merges | Class | Lines it can contain |
+| --- | --- | --- |
+| Columns | labial | bilabial, labiodental, labial-velar, labial-palatal |
+| Columns | denti-alveolar | dental, alveolar |
+| Columns | coronal | dental, alveolar, postalveolar, retroflex |
+| Columns | palato-alveolar | postalveolar, alveolo-palatal |
+| Columns | palatal | postalveolar, alveolo-palatal, palatal, labial-palatal |
+| Columns | velar | velar, labial-velar |
+| Columns | dorsal | alveolo-palatal, palatal, velar, uvular, labial-velar, labial-palatal |
+| Columns | laryngeal | pharyngeal, epiglottal, glottal |
+| Columns | guttural | uvular, pharyngeal, epiglottal, glottal |
+| Columns | peripheral | bilabial, labiodental, velar, uvular |
+| Rows | stop | plosive, affricate, lateral affricate |
+| Rows | occlusive | plosive, affricate, lateral affricate, nasal |
+| Rows | fricative | fricative, lateral fricative |
+| Rows | affricate | affricate, lateral affricate |
+| Rows | obstruent | plosive, affricate, lateral affricate, fricative, lateral fricative |
+| Rows | continuant | fricative, lateral fricative, approximant, glide, lateral approximant |
+| Rows | rhotic | trill, tap |
+| Rows | liquid | trill, tap, lateral tap, approximant, lateral approximant |
+| Rows | approximant | glide, approximant, lateral approximant |
+| Rows | sonorant | nasal, glide, approximant, lateral approximant, trill, tap, lateral tap |
+| Vowel rows | high | close, near-close |
+| Vowel rows | mid | close-mid, mid, open-mid |
+| Vowel rows | low | near-open, open |
+| Vowel rows | non-low | close, near-close, close-mid, mid, open-mid |
+| Vowel columns | non-back | front, central |
+| Vowel columns | non-front | central, back |
+
+This covers both of the user's examples: alveolar + retroflex gives coronal, and glide + liquid gives approximant. That second merge holds when the liquid line contains only approximants. If it includes a trill or tap row, the result is named sonorant, since those aren't approximants. Approximant + lateral approximant alone is named liquid, which takes priority over approximant for that pair. Clicks don't combine with anything.
+
+Details to check:
+
+- **Merges change the display, not the facts.** A sound keeps its real place and manner, so "Contrast 5 minor places" still counts real places. Open cells are the one exception (see the rulings below).
+- **Contrasts stay visible.** Merging dental + alveolar with both /t̪/ and /t/ present is allowed, and both stay in the cell.
+- **A merged line that isn't next to its partner** sits where the leftmost or topmost one was, as with peripheral.
+- **A keyboard route:** each header also has a "Combine with" menu listing only valid partners.
+
+### Card status
+
+Every kept card has one status, worked out from the deck and the chart and never stored:
+
+| Status | Meaning | Cards |
+| --- | --- | --- |
+| Waiting | The chart doesn't satisfy it yet | Inventory cards |
+| Settled | The chart satisfies it | Inventory cards, and "Don't" cards as soon as the build starts |
+| Broken | A sound on the chart goes against it, or there are too many sounds | Inventory cards |
+| For later | A chart can't settle it | 38 of the 93 language cards: stress, tone, phonotactics, realizations, morphology and rules |
+
+The other 55 language cards are in the Consonant Inventory, Vowel Inventory and Inventory categories. 43 of them can be checked directly. The other 12 need a ruling:
+
+| Cards | Proposed ruling |
+| --- | --- |
+| Place symmetry, Manner symmetry, Vowel height symmetry, Vowel backness symmetry, Vowel feature symmetry | Settled when that line has the same shape as another line: "a symmetrical set of velar" fills the same rows as another column. |
+| Consonant open cells, Vowel open cells | An open cell is an empty cell where a row and a column in use cross, on the chart as displayed. So merging can change the count, which makes it a real choice. Confirmed by the user. |
+| Place neutralization, Manner neutralization | Settled when that place or manner is present, as the profile already reads them. The environment itself is for later. |
+| Phoneme neutralization, Marginal phonemes | For later in this version. |
+| Diphthong Count | For later, because the table has no diphthongs. Building one from two vowels could come later. |
+
+Two related points:
+
+- **Tone** isn't in the table either, so a "do include tone" outcome on a vowel feature card is for later.
+- **"Dorsal" on `@place`** matches no sound. Proposal: "Include 3 dorsal" counts palatal, velar and uvular sounds. This is the card data flagged under "Phase 3 as built", and the card itself doesn't change.
+
+### The hand of cards
+
+- Cards overlap like a physical hand, spaced so the whole deck fits the column height without scrolling.
+- Hovering or focusing a card brings it to the top, using only a transform and stacking order, so nothing else moves.
+- Cursed cards keep their cursed wording.
+- Tokens and active curses have no job in this version. They stay saved but out of sight.
+
+### How it fits the code
+
+- **Saved state:** a chart holds the sounds and merges, `{ sounds: [symbols], merges: { cols, rows, vcols, vrows } }`. It's stored in `data/users/<id>/prefs/chart` with `db`, or `pc.chart` in the browser, since it's the player's own work. `pc.phase` holds cards, build or done.
+- **Checks:** pure logic goes before the Dice marker so `check-cards.js` can run it. `phonemeWrites` already turns a sound into counts per profile key, and `cardWrites` already says what each card asks, so `cardStatus` compares the two. `describePhoneme`, `phonemes()`, `cellOf` and the `band` and `pct` values also carry over.
+- **Interface:** dragging uses pointer events, as the dice do, so it works on touch. Effects use `sfx`, `fxOn` and `RM`.
+- **Adding sounds without dragging:** a tap, or Enter, also adds a sound. Consonant Count Large allows up to 100 consonants and Vowel Count Large up to 40 vowels, so dragging alone would be tedious, and keyboard players need a route anyway.
+- **A new risk to test:** the profile's checks only compare numbers, so a deck might pass them and still have no real chart. For example, a card could ask for more pharyngeal sounds than the table has (it has 7, plus 3 epiglottal). `check-cards.js` gains a solver that tries to build a chart for each random deck and reports any it can't.
+
+### Sessions
+
+Phase 9 is built over six sessions, on the same preview page as Phase 8. Each one leaves the game working.
+
+| Session | What it builds | Main code | Status |
+| --- | --- | --- | --- |
+| 1. Chart logic | The grid, which cell each sound goes in, the class table and merge check, and card status, with no interface yet. The solver and new checks in `check-cards.js`. Report on any deck with no possible chart. | New chart section before the Dice marker | Not started |
+| 2. The screen | The prompt at the card count, the phase switch and deck lock, the three-column layout, the chart and vowel chart drawing from saved state, saving and reload. | Boot, `keep` or `landed`, new render functions, CSS | Not started |
+| 3. Adding sounds | The collapsible IPA chart, PHOIBLE search, dragging with lock-in, tap to add, removing a sound. Dimmed sounds with reasons. | New palette and drag code | Not started |
+| 4. The hand | Overlapping cards with hover, live statuses, settled cards fading and tucking to the bottom, and placed counts in the profile panel. First full playable loop. | New hand render, `renderProfile` | Not started |
+| 5. Combining | Header dragging, valid targets lighting up, snap-back with a reason, named merged lines, splitting, the "Combine with" menu, open cells. | Chart render, drag code | Not started |
+| 6. Finish and polish | The Finish screen and copy as text, sounds and effects for lock-in and settling, phone layout, and the user's fixes from playing. | New finish screen, effects | Not started |
+
+**Every session:** run `node scripts/check-cards.js`, do one headless Playwright run with effects on, effects off and reduced motion, then commit, republish the preview page and mark the status in both copies of the plan.
+
+**Going live:** the preview will hold Phase 8 and Phase 9 together. To put Phase 8 live on its own first, publish `phonology-challenge.html` as it stands at commit `5308efb`.
+
+### More ideas (not decided)
+
+- Hovering a card highlights the rows, columns or sounds it's about.
+- Splitting a row by series, such as a separate aspirated stops row.
+- Adding a whole row or column in one action, for very large inventories.
+- Power-up tokens with a use in the build phase.
+- Later phases that settle the "for later" cards: syllable shapes, stress, tone and rules.
+
 ## Gaps in the current cards
 
 The 57 cards cover places, manners, counts and metrical stress well. These areas had no cards. Phase 1 fixed the low vowels and Phase 5 added cards for the rest (see "Phase 5 as built"), except morphologically conditioned alternations in general:
@@ -514,9 +673,26 @@ Each phase ships on its own and leaves the roller usable.
     4. Curse cards, the counter, and the pile filter judging cards as cursed. Exact count first, then Multiplier, then Long odds.
 
 8. **Motion and sound.** Arcade-style effects, a full sound set on by default, big curse moments, and flourishes for rare outcomes, the top face and milestones. Planned over six sessions; see "Motion and sound" for the decisions and the sessions.
+9. **Phonology build phase.** Build the phoneme chart the kept cards describe, with live card status. Planned over six sessions; see "Phonology build phase (Phase 9)".
+
+## Parked for later
+
+Saved 2026-11-06 at the user's request, to come back to after Phase 9 or whenever they choose:
+
+- Phase 8 session 6: play the preview, make any fixes, then replace the live page.
+- The three unticked questions under "Open questions" that were asked before Phase 9: forced do/don't cards, the phoneme hand size, and a fixed challenge size.
+- The undecided curses and power-ups under "More ideas": Always do, Heavy dice, Peek and Nudge.
+- Rewording the Phase 5 card drafts.
+- Tuning the curse copy counts (Exact count 3, Long odds 2, Multiplier 2).
+- The small choices listed in the "As built" notes under "Sessions" in "Motion and sound", and the interpretations under "Phase 3, 5, 6 and 7 as built".
 
 ## Open questions
 
+- [ ] Phase 9: are the proposed rulings right for the other 10 cards that need one (symmetry, neutralization, marginal phonemes, diphthongs)? They stand as proposed until the user says otherwise.
+- [x] Phase 9: how many kept cards start the build phase? Answered: 12 for now.
+- [x] Phase 9: how does a settled card look? Answered: it fades and tucks to the bottom of the hand, for now.
+- [x] Phase 9: does the class table allow the right merges? Answered: yes, except that trills and taps aren't approximants. Classes stick to categories established by phonetics.
+- [x] Phase 9: what counts as an open cell? Answered: as proposed, an empty cell where a row and a column in use cross, on the chart as displayed.
 - [ ] A do/don't card where one side is crossed out has a forced result. Should it stay in the pile, or be set aside as a dud? For now it stays in the pile, and the coin is set without a flip with the reason shown under the card.
 - [ ] For phoneme pools, is a dealt hand of 20 right, or would a two-stage roll (class first, then phoneme) feel better?
 - [ ] Should a challenge set have a fixed size, for example 12 cards with a target mix per category?

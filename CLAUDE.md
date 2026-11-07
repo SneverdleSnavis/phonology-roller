@@ -1,13 +1,13 @@
 # Phonology Challenge roller: working notes
 
-Read `docs/PLAN.md` first. Its "Where things stand" section says what is built and what to do next (Phases 1 to 7 are built; Phase 7 added curses and power-ups. Phase 8, motion and sound, is planned in "Motion and sound" and built over six sessions: do the first one not marked done under "Sessions", and do only that one). "Phase 3 as built", "Phase 5 as built", "Phase 6 as built" and "Phase 7 as built" explain the profile, the power-ups and curses, and the interpretations the user still has to confirm.
+Read `docs/PLAN.md` first. Its "Where things stand" section says what is built and what to do next (Phases 1 to 7 are built; Phase 7 added curses and power-ups. Phase 8, motion and sound, has sessions 1 to 5 done and session 6, going live, parked until the user returns to it. Phase 9, the phonology build phase, is planned in "Phonology build phase (Phase 9)" and built over six sessions: do the first one not marked done under its "Sessions", and do only that one). "Phase 3 as built", "Phase 5 as built", "Phase 6 as built" and "Phase 7 as built" explain the profile, the power-ups and curses, and the interpretations the user still has to confirm.
 
 ## The app
 
 - Everything lives in `phonology-challenge.html`: tokens and CSS at the top, markup, then one IIFE script.
 - The file is the **artifact source**. It has no `<!doctype>`, `<html>`, `<head>` or `<body>`, because the Artifact tool wraps it at publish time. Keep it that way.
 - The live page is https://claude.ai/artifact/GFTXDiFUxwFJ6fTubKG7y1. To update it from a new session, read it first (`Artifact` action `read` with that URL), then publish this file with `url` set to that URL. Publishing without `url` creates a separate artifact. The page declares capabilities `{db: {}, user: {}}`; omit `capabilities` on a republish to keep them.
-- Phase 8 builds on a separate preview page, https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv, with the same capabilities. Update it the same way (read it, then publish with `url` set to it). Don't publish to the live page until session 6.
+- Phases 8 and 9 build on a separate preview page, https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv, with the same capabilities. Update it the same way (read it, then publish with `url` set to it). Don't publish to the live page until the user asks.
 - The plan's editable copy is the Claude Doc at https://claude.ai/artifact/6R1fk5PSq4ZNwtJ4TxJ9CR. If you change the plan, update both, or ask the user which is current.
 
 ## Script layout (in order)
