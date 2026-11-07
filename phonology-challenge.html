@@ -18,6 +18,8 @@
   --felt-ink: #e4efeb;
   --felt-muted: #9cc0b8;
   --ivory: #f6f1e3;
+  --gold: #f5c04e;
+  --gold-ink: #3a2600;
   --die-ink: #1a1e31;
   --suit-1: #2b47c4;
   --suit-2: #b23f2e;
@@ -374,7 +376,7 @@ dialog::backdrop { background: rgba(10, 12, 22, .55); }
 .fx-sweep { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 25%, rgba(255, 255, 255, .95) 50%, transparent 75%); }
 .fx-pulse {
   position: fixed; z-index: 64; pointer-events: none; border-radius: 50%;
-  background: radial-gradient(circle, transparent 32%, color-mix(in srgb, var(--danger) 50%, transparent) 60%, color-mix(in srgb, var(--danger) 12%, transparent) 68%, transparent 71%);
+  background: radial-gradient(circle, transparent 32%, color-mix(in srgb, var(--pulse) 50%, transparent) 60%, color-mix(in srgb, var(--pulse) 12%, transparent) 68%, transparent 71%);
 }
 .fx-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 65; pointer-events: none; }
 .fx-float {
@@ -382,6 +384,7 @@ dialog::backdrop { background: rgba(10, 12, 22, .55); }
   font-family: var(--f-display); font-weight: 800; line-height: 1.1;
   text-shadow: 0 0 2px var(--paper), 0 0 2px var(--paper), 0 1px 8px var(--paper);
 }
+.fx-float.gold { padding: .2em .65em; border-radius: .35em; color: var(--gold-ink); background: var(--gold); text-shadow: none; box-shadow: var(--shadow); }
 .toast {
   position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px);
   background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 8px; font-size: 15px;
@@ -2379,6 +2382,13 @@ const SOUNDS = {
   crack() { hiss(0.05, { type: "highpass", freq: 2500, gain: 0.3, attack: 0.001 }); hiss(0.09, { type: "highpass", freq: 1400, gain: 0.18, at: 0.045, attack: 0.001 }); },
   cleanse() { SOUNDS.crack(); tone(520, 0.5, { to: 2080, gain: 0.11, attack: 0.05 }); tone(780, 0.5, { to: 3120, gain: 0.05, at: 0.03, attack: 0.05 }); },
   rattle() { [0, 0.06, 0.13, 0.21].forEach((at) => hiss(0.035, { freq: 2600 + Math.random() * 1400, q: 4, gain: 0.22, at, attack: 0.001 })); },
+  shimmer() { [2093, 2637, 3136, 3951, 4186, 3951, 4699].forEach((f, i) => tone(f, 0.5, { gain: 0.04, at: i * 0.05, attack: 0.01 })); hiss(0.6, { type: "highpass", freq: 5000, gain: 0.05, attack: 0.15 }); },
+  ding() { tone(1760, 0.8, { type: "triangle", gain: 0.13, attack: 0.002 }); tone(3520, 0.4, { gain: 0.04, attack: 0.002 }); tone(5280, 0.2, { gain: 0.015, attack: 0.002 }); },
+  fanfare() {
+    SOUNDS.thunk();
+    [392, 523.25, 659.25].forEach((f, i) => { tone(f, 0.17, { type: "sawtooth", gain: 0.035, at: 0.06 + i * 0.12 }); tone(f, 0.17, { type: "triangle", gain: 0.08, at: 0.06 + i * 0.12 }); });
+    [523.25, 659.25, 783.99, 1046.5].forEach((f) => { tone(f, 1, { type: "sawtooth", gain: 0.025, at: 0.42, attack: 0.012 }); tone(f, 1, { type: "triangle", gain: 0.07, at: 0.42, attack: 0.012 }); });
+  },
 };
 function sfx(name, arg) {
   if (!audioReady()) return;
@@ -2461,11 +2471,20 @@ function fxShake(strength = 1, el = document.querySelector(".wrap")) {
   fxShakes.set(el, anim);
   anim.onfinish = () => { if (fxShakes.get(el) === anim) fxShakes.delete(el); };
 }
+// Big text that lands hard, holds and fades, as an fxFloat movement.
+const FX_SLAM = [
+  { transform: "scale(3)", opacity: 0 },
+  { transform: "scale(.9)", opacity: 1, offset: 0.14 },
+  { transform: "scale(1.05)", opacity: 1, offset: 0.2 },
+  { transform: "scale(1)", opacity: 1, offset: 0.28 },
+  { transform: "scale(1)", opacity: 1, offset: 0.72 },
+  { transform: "scale(1.08)", opacity: 0 }
+];
 // Text centred on a point that rises and fades. Pass frames for another movement, like a slam.
-function fxFloat(text, x, y, { color = "var(--accent)", size = 26, frames, duration = 950 } = {}) {
+function fxFloat(text, x, y, { color = "var(--accent)", size = 26, frames, duration = 950, cls = "" } = {}) {
   if (!fxOn()) return;
   const el = document.createElement("span");
-  el.className = "fx-float"; el.setAttribute("aria-hidden", "true");
+  el.className = "fx-float" + (cls ? " " + cls : ""); el.setAttribute("aria-hidden", "true");
   el.textContent = text; el.style.color = color; el.style.fontSize = size + "px";
   document.body.appendChild(el);
   const w = el.offsetWidth, h = el.offsetHeight;
@@ -2478,12 +2497,12 @@ function fxFloat(text, x, y, { color = "var(--accent)", size = 26, frames, durat
     { transform: "translateY(-52px) scale(1)", opacity: 0 },
   ], { duration, easing: "ease-out", fill: "forwards" }).onfinish = () => el.remove();
 }
-// A ring that spreads from a point and fades, for a curse being taken.
-function fxPulse(x, y, { size = Math.max(innerWidth, innerHeight) * 1.5, duration = 750 } = {}) {
+// A ring that spreads from a point and fades: red for a curse being taken, gold for a rare roll.
+function fxPulse(x, y, { size = Math.max(innerWidth, innerHeight) * 1.5, duration = 750, color = "var(--danger)" } = {}) {
   if (!fxOn()) return;
   const el = document.createElement("div");
   el.className = "fx-pulse"; el.setAttribute("aria-hidden", "true");
-  el.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px`;
+  el.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px;--pulse:${color}`;
   document.body.appendChild(el);
   el.animate([{ transform: "scale(.12)", opacity: 1 }, { transform: "scale(1)", opacity: 0 }], { duration, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" }).onfinish = () => el.remove();
 }
@@ -3181,14 +3200,7 @@ function curseMoment(ghost, kind) {
   fxShake(1);
   fxPulse(x, y);
   fxBurst(x, y, { color: ["--danger", "--danger", "--suit-5"], n: 44, speed: 540, life: 0.8, size: 3.4, gravity: 300 });
-  fxFloat("CURSED", x, y, { color: "var(--danger)", size: Math.min(84, innerWidth * 0.17), duration: 1200, frames: [
-    { transform: "scale(3)", opacity: 0 },
-    { transform: "scale(.9)", opacity: 1, offset: 0.14 },
-    { transform: "scale(1.05)", opacity: 1, offset: 0.2 },
-    { transform: "scale(1)", opacity: 1, offset: 0.28 },
-    { transform: "scale(1)", opacity: 1, offset: 0.72 },
-    { transform: "scale(1.08)", opacity: 0 }
-  ] });
+  fxFloat("CURSED", x, y, { color: "var(--danger)", size: Math.min(84, innerWidth * 0.17), duration: 1200, frames: FX_SLAM });
 }
 // Cleanse: the coin reaches the curse's badge, a bright sweep crosses it, and it cracks. The row has just re-rendered and may
 // have closed up, so the badge is measured from its held place now, and a copy stands in that place.
@@ -3842,6 +3854,10 @@ function onSlotResult(n, die) {
     const cell = $("strip").querySelector(`.opt[data-n="${n}"]`);
     if (cell) { cell.classList.add("hit"); from = cell; }
   }
+  // Measured here, because filling the slot rebuilds the strip and moves the die on.
+  const rare = rarePct(slot, value);
+  if (rare != null) rareFlare(die, rare);
+  else if (slot.kind === "number" && raw === (slot.faces ? Math.max(...slot.faces) : slot.sides)) topFaceFlare(die);
   let said;
   if (slot.kind === "choice") said = `The coin says ${label}.`;
   else if (odds) said = `Long odds: ${odds[0]} or ${odds[1]}. ${label} is rarer.`;
@@ -3850,7 +3866,40 @@ function onSlotResult(n, die) {
     const ops = (slot.mult > 1 ? ` × ${slot.mult}` : "") + (slot.offset ? ` ${slot.offset < 0 ? "−" : "+"} ${Math.abs(slot.offset)}` : "");
     said = `Rolled ${raw}${ops} = ${label}.`;
   } else said = `Rolled ${raw}.`;
+  if (rare != null) said += ` Rare: ${fmtPct(rare)} of languages.`; // still says so with Effects off
   fillSlot(c, i, value, from, sym ? `/${sym}/` : label, said);
+}
+// How rare a rolled value is, as a share of languages in PHOIBLE: a phoneme's own frequency, or a list option's.
+// Null when it's common, or when it has no frequency to go on, like "dorsal" or "tone".
+const RARE_PCT = 10;
+function rarePct(slot, value) {
+  const info = value.sym ? phonemeInfo(value.sym) : null;
+  const pct = info ? info.pct : slot.options ? optionFreq(slot, value.label) : null;
+  return pct != null && pct < RARE_PCT ? pct : null;
+}
+function rareFlare(die, pct) {
+  sfx("shimmer");
+  if (!fxOn()) return;
+  const r = die.el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  fxPulse(x, y, { size: 320, duration: 650, color: "var(--gold)" });
+  fxBurst(x, y, { color: ["--gold", "--gold", "--ivory"], n: 36, speed: 380, life: 0.8, size: 3, gravity: 200 });
+  fxFloat(`rare · ${fmtPct(pct)} of languages`, x, y - r.height * 0.6, { cls: "gold", color: "var(--gold-ink)", size: 22, duration: 1700 });
+}
+function topFaceFlare(die) {
+  sfx("ding");
+  if (!fxOn()) return;
+  const r = die.el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  fxBurst(x, y, { color: "--gold", n: 22, speed: 300, life: 0.6, size: 2.8, gravity: 260 });
+  fxFloat("max!", x, y - r.height * 0.6, { cls: "gold", color: "var(--gold-ink)", size: 26, duration: 1100 });
+}
+// Keeping a card that brings the deck to one of these plays the milestone. Falling below one and reaching it again plays it again.
+const MILESTONES = [5, 10, 20];
+function milestoneMoment(n) {
+  const cannon = (fromLeft) => fxBurst(fromLeft ? 0 : innerWidth, innerHeight, {
+    color: ["--suit-1", "--suit-2", "--suit-3", "--suit-4", "--suit-5"], n: 90, speed: Math.max(1100, innerHeight * 2.3), life: 2, size: 3.6, gravity: 620, drag: 1.5,
+    angle: -Math.PI / 2 + (fromLeft ? 0.42 : -0.42), spread: 0.8, confetti: true });
+  [0, 240].forEach((at) => setTimeout(() => { cannon(true); cannon(false); }, at));
+  fxFloat(`${n} cards kept`, innerWidth / 2, innerHeight * 0.36, { cls: "gold", color: "var(--gold-ink)", size: Math.min(60, innerWidth * 0.1), duration: 2000, frames: FX_SLAM });
 }
 // The value goes on the card now, and play moves on now. The chip only shows it arriving: the blank keeps the value
 // hidden (c.incoming) until the chip lands on it, so nothing waits for the flight.
@@ -3970,10 +4019,12 @@ function keep() {
   const had = new Set(profileItems().map((x) => x.sig));
   if (ghost) landing.add(entry.id);
   addEntry(entry);
+  const milestone = MILESTONES.includes(state.deck.length) ? state.deck.length : 0;
   toast(`Kept “${entry.name}”${c.card.cursedBy ? `, cursed by ${c.card.cursedBy.map(curseLabel).join(" and ")}` : ""}.`
+    + (milestone ? ` That’s ${milestone} cards in your deck.` : "")
     + (ended.length ? ` ${ended.map(curseLabel).join(" and ")} ended.` : "") + pileNews(before));
-  if (ghost) flyToDeck(ghost, entry.id, color, had);
-  else landed(entry.id, color, had);
+  if (ghost) flyToDeck(ghost, entry.id, color, had, milestone);
+  else landed(entry.id, color, had, milestone);
 }
 // A stand-in for the card in play, so the real one can leave the moment it's kept or discarded.
 function cardGhost() {
@@ -3997,7 +4048,7 @@ function landingSpot(rect) {
   return { x: cx, y: off > 0 ? innerHeight - edge : off < 0 ? edge : cy, off, w: rect.width, h: rect.height };
 }
 // The arc into the deck. The slot is measured every frame, so scrolling mid-flight can't make the card miss.
-function flyToDeck({ g, r }, id, color, had) {
+function flyToDeck({ g, r }, id, color, had, milestone) {
   const x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, t0 = performance.now(), duration = 540;
   let rect = null;
   const frame = (now) => {
@@ -4013,14 +4064,15 @@ function flyToDeck({ g, r }, id, color, had) {
     if (s.off) g.style.opacity = String(Math.min(1, (1 - e) / 0.35));
     if (t < 1) { requestAnimationFrame(frame); return; }
     g.remove();
-    landed(id, color, had);
+    landed(id, color, had, milestone);
   };
   frame(t0);
 }
 // The card is down: the entry appears with a thump and confetti, then the profile chips it changed light up.
-function landed(id, color, had) {
+function landed(id, color, had, milestone) {
   landing.delete(id);
-  sfx("keep");
+  sfx(milestone ? "fanfare" : "keep");
+  if (milestone) milestoneMoment(milestone);
   const m = miniFor(id);
   if (m) {
     m.classList.remove("landing");
