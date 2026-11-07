@@ -3074,7 +3074,7 @@ function soundWords(p) {
   return w;
 }
 // Without the retraction mark and tie bars, so /tʃ/ finds the table's /t̠ʃ/. A plain g finds /ɡ/.
-const looseSym = (s) => s.normalize("NFD").replace(/[̠͜͡]/g, "");
+const looseSym = (s) => s.normalize("NFD").replace(/[\u0320\u0361\u035C]/g, "");
 function soundRank(p, token) {
   const sym = looseSym(token).replace(/g/g, "ɡ"), own = looseSym(p.sym);
   if (!sym) return -1;
