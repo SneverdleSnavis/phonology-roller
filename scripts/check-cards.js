@@ -218,6 +218,11 @@ eq(chartLayout(takeOutLine(occl, "rows", "nasal")).consonants.rows.map((c) => c.
 eq(mergePartners(chartOf("p", "t", "k"), "cols", "alveolar", chartLayout(chartOf("p", "t", "k")).consonants.cols).map((x) => [x.name, x.check.ok && x.check.name]), [["bilabial", false], ["velar", false]], "no partners for alveolar");
 eq(mergePartners(chartOf("p", "t", "k"), "cols", "velar", chartLayout(chartOf("p", "t", "k")).consonants.cols).map((x) => [x.name, x.check.ok && x.check.name]), [["bilabial", "peripheral"], ["alveolar", false]], "partners for velar");
 eq(chartLayout(mergeChart(chartOf("p", "t", "k"), "cols", "bilabial", "velar")).consonants.cols.map((c) => c.name), ["peripheral", "alveolar"], "a merged line sits where the first one was");
+// The Finish screen's text: rows with their cells, merged names, and sounds in the order the chart shows them.
+eq(chartText(chartOf("t", "p", "b", "m", "i", "u")).split(String.fromCharCode(10)), ["Consonants (4, 1 open cell)", "  plosive: bilabial p b; alveolar t", "  nasal: bilabial m", "Vowels (2, 0 open cells)", "  close: front i; back u"], "chart as text");
+eq(chartText(occl).split(String.fromCharCode(10)).slice(1), ["  occlusive: bilabial p m; alveolar t n; velar k"], "merged chart as text");
+eq(chartText(newChart()), "", "empty chart as text");
+eq(chartOrder(chartOf("u", "k", "i", "p")), ["p", "k", "i", "u"], "sounds in chart order");
 eq(cleanChart({ sounds: ["k", "k", "not a sound"], merges: { cols: [["alveolar", "velar"], ["dental", "alveolar"]] } }), { sounds: ["k"], merges: { cols: [["dental", "alveolar"]], rows: [], vrows: [], vcols: [] } }, "cleaning a saved chart");
 // Card status. entryOf keeps a card with the given value for each slot, by its label; null skips a slot.
 const byName = (name, nth) => cards.filter((c) => c.name === name)[nth || 0];
@@ -395,9 +400,14 @@ for (const { deck, when } of chartDecks) {
   chartWorst = Math.max(chartWorst, Date.now() - t0);
   st.tried++; if (plain) st.plainTried++;
   if (r.ok) {
-    if (!deckStatus(deck, cardFor, r.chart).ready) console.log("!! chart: the solver's chart isn't ready");
+    const ok = deckStatus(deck, cardFor, r.chart);
+    if (!ok.ready) console.log("!! chart: the solver's chart isn't ready");
+    const text = finishText(deck, r.chart, ok);
+    T(!text.includes("Not settled") && text.split(String.fromCharCode(10)).filter((l) => /^  [0-9]+[.] /.test(l)).length === deck.length, "finish text for a finished deck lists every card once, none unsettled");
     continue;
   }
+  { const text = finishText(deck, r.chart, r.status), off = r.status.broken + r.status.waiting;
+    T(text.includes("Not settled (" + off + ")") && text.includes("Finished with " + off + " card"), "finish text puts the unsettled cards first"); }
   if (WHY && solves(deck, { steps: 300, restarts: 3 })) continue;
   chartNone++; st.none++; if (plain) st.plainNone++;
   const off = r.status.cards.filter((c) => c.status === "waiting" || c.status === "broken");

@@ -635,6 +635,73 @@ button.opt.pick.hit { background: var(--suit); color: var(--paper); }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .chart-empty { margin: 0; padding: 26px; border: 2px dashed var(--line); border-radius: 12px; color: var(--muted); font-style: italic; text-align: center; }
 .panel-scrim { position: fixed; inset: 0; z-index: 49; background: rgba(10, 12, 22, .55); }
+/* Finishing: the Finish anyway question, and the finished chart with the cards by status. */
+.finish[hidden] { display: none; }
+.finish { display: grid; gap: 16px; min-width: 0; }
+.finish h2:focus { outline: none; }
+.finish-note { margin: 0; color: var(--muted); max-width: 75ch; }
+.finish-note .bad { color: var(--danger); font-weight: 700; }
+.finish-cols { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 22px; align-items: start; }
+.finish-side { display: grid; gap: 14px; min-width: 0; }
+.fin-group { display: grid; gap: 8px; }
+.fin-group h3 { font-family: var(--f-mono); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); margin: 0; }
+.fin-group .mini { padding: 10px 12px 11px 44px; box-shadow: none; border: 1px solid var(--line); }
+.fin-group .mini .r { left: 6px; top: 12px; }
+.fin-group .mini .hd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.fin-group .mini h3 { font-family: var(--f-display); font-weight: 600; font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--ink); padding-right: 0; }
+.fin-group .mini p { font-size: 15px; }
+.fin-group .mini .why { font-size: 13.5px; line-height: 1.35; color: var(--muted); margin: 4px 0 0; }
+.fin-group .mini.st-broken { border-color: var(--danger); }
+.chart-sheet.ro .lh-ro { display: inline-grid; gap: 1px; justify-items: inherit; padding: 3px 5px; }
+.chart thead .lh-ro { justify-items: center; }
+.chart tbody .lh-ro { justify-items: end; }
+.chart .lh-ro small { font-size: 10px; color: var(--muted); white-space: normal; max-width: 130px; }
+.chart-sheet.ro .snd { cursor: default; }
+.chart-sheet.ro .snd:hover { background: none; }
+#finishAsk { width: min(520px, calc(100% - 32px)); }
+.ask { display: grid; gap: 12px; padding: 22px; }
+.ask h2 { font-family: var(--f-display); font-weight: 800; font-size: 22px; margin: 0; letter-spacing: -.02em; }
+.ask p { margin: 0; }
+.fa-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; max-height: 40vh; overflow-y: auto; }
+.fa-list li { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; line-height: 1.35; }
+.fa-list li.st-broken { border-color: var(--danger); }
+.fa-list li b { font-weight: 700; }
+.fa-list li span { color: var(--muted); }
+.fa-list li.st-broken span { color: var(--danger); }
+.fa-note { font-size: 13.5px; color: var(--muted); }
+.ask-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+#finishBtn.ready { animation: ready-glow 1.4s ease-out 1; }
+@keyframes ready-glow { 0% { box-shadow: 0 0 0 0 var(--accent); } 40% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 35%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+/* On a phone the chart fills the screen, and tabs along the bottom bring in the cards and the profile. */
+.build-tabs { display: none; }
+@media (max-width: 1199.98px) and (min-width: 560.02px) {
+  .finish-cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .finish-cols { grid-template-columns: minmax(0, 1fr); }
+  .build .panel-only { display: none; }
+  .build-tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 55;
+    background: var(--paper); border-top: 1px solid var(--line); box-shadow: 0 -2px 10px rgba(20, 24, 40, .12); padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .build-tabs button {
+    font: inherit; font-size: 14.5px; font-weight: 600; color: var(--muted); background: none; border: 0; border-top: 3px solid transparent; height: 54px; cursor: pointer;
+  }
+  .build-tabs button[aria-pressed="true"] { color: var(--ink); border-top-color: var(--accent); }
+  .build-tabs .tab-n { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: var(--paper); font-size: 11.5px; font-family: var(--f-mono); }
+  .build-tabs .tab-n[hidden] { display: none; }
+  body.on-build .wrap { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
+  body.on-build .toast { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  .build-side#buildCards, .build-side#buildProfile { width: 100vw; bottom: calc(54px + env(safe-area-inset-bottom, 0px)); box-shadow: none; }
+  body.on-build .panel-scrim { display: none; }
+  .palette { top: 6px; padding: 8px 10px; gap: 6px; }
+  .pal-body { max-height: 26vh; }
+  .pal-note { font-size: 12px; }
+  .chart-sheet { padding: 12px; }
+}
+@media (max-width: 560px) and (max-height: 520px) {
+  .palette { position: static; }
+}
 @media (min-width: 1200px) {
   .panel-only { display: none !important; }
   .panel-scrim { display: none; }
@@ -658,7 +725,6 @@ button.opt.pick.hit { background: var(--suit); color: var(--paper); }
   .notes-slot { height: 84px; }
 }
 @media (max-width: 560px) {
-  .pal-body { max-height: 34vh; }
   .board { grid-template-columns: 84px minmax(0, 1fr); gap: 16px; }
   .face.front { padding: 42px 20px 48px; }
   .card .rule { font-size: 19px; }
@@ -760,6 +826,7 @@ button.opt.pick.hit { background: var(--suit); color: var(--paper); }
       <div class="acts">
         <button class="btn panel-only" id="cardsPanelBtn" type="button" aria-expanded="false" aria-controls="buildCards">Your cards</button>
         <button class="btn panel-only" id="profilePanelBtn" type="button" aria-expanded="false" aria-controls="buildProfile">Profile</button>
+        <button class="btn" id="finishBtn" type="button">Finish anyway</button>
         <button class="btn ghost danger" id="buildClearBtn" type="button">Clear deck</button>
       </div>
     </div>
@@ -787,6 +854,34 @@ button.opt.pick.hit { background: var(--suit); color: var(--paper); }
         <div class="side-top panel-only"><span></span><button class="btn ghost" data-close-panel type="button">Close</button></div>
       </aside>
     </div>
+    <nav class="build-tabs" id="buildTabs" aria-label="Build screen">
+      <button type="button" data-tab="chart" aria-pressed="true">Chart</button>
+      <button type="button" data-tab="buildCards" aria-pressed="false" aria-controls="buildCards">Cards <span class="tab-n" id="cardsTabN" hidden></span></button>
+      <button type="button" data-tab="buildProfile" aria-pressed="false" aria-controls="buildProfile">Profile</button>
+    </nav>
+  </section>
+
+  <section class="finish" id="finish" aria-labelledby="finishTitle" hidden>
+    <div class="deck-head">
+      <h2 id="finishTitle" tabindex="-1">Your finished chart</h2>
+      <span class="count" id="finishCount"></span>
+      <div class="acts">
+        <button class="btn accent" id="finishCopyBtn" type="button">Copy as text</button>
+        <button class="btn" id="finishBackBtn" type="button">Back to the chart</button>
+        <button class="btn ghost danger" id="finishClearBtn" type="button">Clear deck</button>
+      </div>
+    </div>
+    <p class="finish-note" id="finishNote"></p>
+    <div class="finish-cols">
+      <div class="chart-sheet ro" id="finishChart" role="group" aria-label="Your finished chart"></div>
+      <div class="finish-side">
+        <div id="finishCards"></div>
+        <details class="plain" id="finishPlain">
+          <summary>Plain text of this chart</summary>
+          <textarea id="finishText" readonly aria-label="Finished chart as plain text"></textarea>
+        </details>
+      </div>
+    </div>
   </section>
 
   <p class="credit">Phoneme cards use data from <a href="https://phoible.org" target="_blank" rel="noopener">PHOIBLE 2.0</a> (Moran and McCloy 2019), licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Trimmed to single sounds found in 3 or more languages, with frequencies counted per language.</p>
@@ -803,6 +898,18 @@ button.opt.pick.hit { background: var(--suit); color: var(--paper); }
   <div class="lp-acts" id="linePopActs"></div>
 </div>
 <p class="sr-only" id="buildLive" aria-live="polite"></p>
+<dialog id="finishAsk" aria-labelledby="faTitle" aria-describedby="faIntro">
+  <form class="ask" method="dialog">
+    <h2 id="faTitle">Finish with cards unsettled?</h2>
+    <p id="faIntro"></p>
+    <ul class="fa-list" id="faList"></ul>
+    <p class="fa-note">Some decks have no chart that settles every card, and the solver can’t prove which. Finishing anyway keeps these cards in your summary, marked as not settled.</p>
+    <div class="ask-acts">
+      <button class="btn" value="back" type="submit" autofocus>Keep building</button>
+      <button class="btn accent" value="finish" type="submit">Finish anyway</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="editor" aria-labelledby="edTitle">
   <form class="ed" method="dialog" id="edForm">
@@ -2908,11 +3015,56 @@ function deckStatus(entries, cardFor, chart, goals) {
   const count = (s) => cards.filter((c) => c.status === s).length;
   return { cards, facts, waiting: count("waiting"), settled: count("settled"), broken: count("broken"), later: count("later"), ready: !count("waiting") && !count("broken") };
 }
+const ST_NAME = { broken: "Broken", waiting: "Waiting", later: "For later", settled: "Settled" };
+// The sounds of a chart in the order it shows them: consonants row by row, then vowels.
+function chartOrder(chart) {
+  const { consonants, vowels } = chartLayout(chart), out = [];
+  for (const p of [consonants, vowels]) for (const r of p.rows) for (const c of p.cols) { const s = p.cells.get(c.id + "|" + r.id); if (s) out.push(...cellSort(s)); }
+  return out;
+}
+// A chart as plain text: one line per row, each cell named by its column, as the chart shows them.
+function chartText(chart) {
+  const { consonants, vowels } = chartLayout(chart), out = [];
+  for (const [p, label] of [[consonants, "Consonants"], [vowels, "Vowels"]]) {
+    if (!p.rows.length) continue;
+    const n = [...p.cells.values()].reduce((s, x) => s + x.length, 0);
+    out.push(`${label} (${n}, ${p.open} open cell${p.open === 1 ? "" : "s"})`);
+    for (const r of p.rows) {
+      const cells = p.cols.map((c) => { const s = p.cells.get(c.id + "|" + r.id); return s ? `${c.name} ${cellSort(s).join(" ")}` : null; }).filter(Boolean);
+      out.push(`  ${r.name}: ${cells.join("; ")}`);
+    }
+  }
+  return out.join("\n");
+}
+/* The Finish screen's summary to copy: the chart, every sound with its name, and the cards grouped by status, with
+   any card still unsettled first. st is deckStatus for the same deck and chart; entries are in deck order. */
+const FINISH_GROUPS = [["Not settled", ["broken", "waiting"]], ["Settled", ["settled"]], ["For later", ["later"]]];
+function finishText(entries, chart, st) {
+  const by = new Map(st.cards.map((c) => [c.id, c])), n = chart.sounds.length, plural = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
+  const out = [`Phonology Roller: finished chart (${plural(entries.length, "card")}, ${plural(n, "sound")})`];
+  if (!st.ready) out.push(`Finished with ${plural(st.broken + st.waiting, "card")} not settled.`);
+  out.push("", chartText(chart) || "No sounds on the chart.");
+  if (n) out.push("", "Sounds", ...chartOrder(chart).map((s) => { const p = phonemeInfo(s) || describePhoneme(s); return `  /${s}/ ${p ? p.name : ""}`.trimEnd(); }));
+  let i = 0;
+  const num = new Map(entries.map((e) => [e.id, ++i]));
+  for (const [label, kinds] of FINISH_GROUPS) {
+    const es = entries.filter((e) => by.has(e.id) && kinds.includes(by.get(e.id).status));
+    if (!es.length) continue;
+    out.push("", `${label} (${es.length})`);
+    for (const e of es) {
+      const c = by.get(e.id), cursed = Array.isArray(e.curse) && e.curse.length ? ` (cursed by ${e.curse.map(curseLabel).join(" and ")})` : "";
+      out.push(`  ${num.get(e.id)}. ${e.category} · ${e.name}: ${e.text}${cursed}`);
+      if (label === "Not settled") out.push(`     ${ST_NAME[c.status]}: ${c.why}`);
+    }
+  }
+  return out.join("\n");
+}
 /* Looks for a chart that settles a deck, by local search: start from the mandated sounds and the size the deck asks
    for, then keep picking something unsettled and trying sounds that would help. Finding nothing doesn't prove there's
    no chart, so a deck it can't solve is worth a look. Random is fine here: this is a check, not a roll. */
 const pickFrom = (list) => list[Math.floor(Math.random() * list.length)];
-const sampleFrom = (list, n) => { if (list.length <= n) return list.slice(); const out = new Set(); while (out.size < n) out.add(pickFrom(list)); return [...out]; };
+// Repeats are dropped first: a list with fewer than n different sounds would otherwise never fill the set.
+const sampleFrom = (list, n) => { const all = [...new Set(list)]; if (all.length <= n) return all; const out = new Set(); while (out.size < n) out.add(pickFrom(all)); return [...out]; };
 let tablePools = null;
 function chartPools() {
   if (tablePools) return tablePools;
@@ -3290,6 +3442,14 @@ const SOUNDS = {
   rattle() { [0, 0.06, 0.13, 0.21].forEach((at) => hiss(0.035, { freq: 2600 + Math.random() * 1400, q: 4, gain: 0.22, at, attack: 0.001 })); },
   shimmer() { [2093, 2637, 3136, 3951, 4186, 3951, 4699].forEach((f, i) => tone(f, 0.5, { gain: 0.04, at: i * 0.05, attack: 0.01 })); hiss(0.6, { type: "highpass", freq: 5000, gain: 0.05, attack: 0.15 }); },
   ding() { tone(1760, 0.8, { type: "triangle", gain: 0.13, attack: 0.002 }); tone(3520, 0.4, { gain: 0.04, attack: 0.002 }); tone(5280, 0.2, { gain: 0.015, attack: 0.002 }); },
+  // The build: a sound locking into its cell climbs a pentatonic scale as the chart fills, so a run of sounds rises.
+  lock(n = 0) {
+    const f = 523.25 * Math.pow(2, [0, 2, 4, 7, 9][n % 5] / 12 + Math.floor(n / 5) % 3 / 2);
+    hiss(0.03, { freq: 3200, q: 4, gain: 0.3, attack: 0.001 }); tone(f, 0.16, { type: "triangle", gain: 0.1, at: 0.01 });
+  },
+  unlock() { hiss(0.12, { freq: 2400, to: 700, q: 1.2, gain: 0.16, attack: 0.01 }); tone(392, 0.12, { type: "triangle", to: 294, gain: 0.06 }); },
+  join() { tone(440, 0.18, { type: "triangle", to: 660, gain: 0.08 }); tone(880, 0.18, { type: "triangle", to: 660, gain: 0.06 }); tone(660, 0.4, { gain: 0.08, at: 0.16 }); },
+  nope() { tone(220, 0.1, { type: "square", gain: 0.035 }); tone(165, 0.16, { type: "square", gain: 0.035, at: 0.11 }); },
   fanfare() {
     SOUNDS.thunk();
     [392, 523.25, 659.25].forEach((f, i) => { tone(f, 0.17, { type: "sawtooth", gain: 0.035, at: 0.06 + i * 0.12 }); tone(f, 0.17, { type: "triangle", gain: 0.08, at: 0.06 + i * 0.12 }); });
@@ -5400,32 +5560,108 @@ function startBuild() {
   $("buildTitle").focus({ preventScroll: true });
   toast("Your deck is locked. Now build the chart it describes.");
 }
+/* Finishing. Finish is ready when every card the chart can settle is settled and nothing is broken. Until then the
+   button says Finish anyway, and asks first, listing the cards still unsettled, since some decks have no chart at all. */
+function finishClick() {
+  if (state.phase !== "build") return;
+  const st = hand.status;
+  if (!st || (!st.broken && !st.waiting)) { finishBuild(); return; }
+  const by = new Map(state.deck.map((e) => [e.id, e])), open = st.cards.filter((c) => c.status === "broken" || c.status === "waiting")
+    .sort((a, b) => HAND_ORDER[a.status] - HAND_ORDER[b.status]);
+  const n = open.length;
+  $("faIntro").textContent = `${n} card${n === 1 ? " isn’t" : "s aren’t"} settled yet${st.broken ? `, and ${st.broken} ${st.broken === 1 ? "is" : "are"} broken` : ""}.`;
+  $("faList").innerHTML = open.map((c) => `<li class="st-${c.status}"><b>${esc((by.get(c.id) || {}).name || "")} · ${esc(ST_NAME[c.status])}</b><span>${esc(c.why)}</span></li>`).join("");
+  $("finishAsk").returnValue = "";
+  $("finishAsk").showModal();
+}
+function finishBuild() {
+  if (state.phase !== "build") return;
+  const from = $("finishBtn").getBoundingClientRect();
+  state.phase = "done";
+  saveChart();
+  syncPhase();
+  scrollTo(0, 0);
+  $("finishTitle").focus({ preventScroll: true });
+  sfx("fanfare");
+  if (fxOn()) {
+    const r = $("finishTitle").getBoundingClientRect(), x = r.left + Math.min(r.width, 320) / 2, y = r.top + r.height / 2;
+    fxBurst(x, y, { color: ["--suit-1", "--suit-2", "--suit-3", "--suit-4", "--suit-5"], n: 90, speed: 520, confetti: true, life: 1.4, gravity: 420, size: 4 });
+    if (from.width) fxBurst(from.left + from.width / 2, from.top + from.height / 2, { n: 24, speed: 300 });
+  }
+}
+function backToChart() {
+  if (state.phase !== "done") return;
+  state.phase = "build";
+  saveChart();
+  syncPhase();
+  scrollTo(0, 0);
+  $("buildTitle").focus({ preventScroll: true });
+}
+// The finished chart, drawn as it was built but without the buttons, and every card by status.
+function renderFinish() {
+  palette.goals = chartGoals(state.deck, cardById);
+  const st = deckStatus(state.deck, cardById, state.chart, palette.goals), deck = deckInOrder(), by = new Map(st.cards.map((c) => [c.id, c]));
+  const c = deck.length, n = state.chart.sounds.length, open = st.broken + st.waiting;
+  $("finishCount").textContent = `${c} card${c === 1 ? "" : "s"} · ${n} sound${n === 1 ? "" : "s"}`;
+  $("finishNote").innerHTML = open
+    ? `<b class="bad">Finished with ${open} card${open === 1 ? "" : "s"} not settled.</b> ${st.settled} settled${st.later ? `, ${st.later} for later` : ""}. Go back to the chart to keep working on it.`
+    : `Every card the chart can settle is settled${st.later ? `. ${st.later} card${st.later === 1 ? " is" : "s are"} for later, for stress, tone and the other things a chart can’t show` : ""}.`;
+  const { consonants, vowels } = chartLayout(state.chart), parts = [];
+  if (consonants.rows.length) parts.push(chartTable(consonants, "Consonants", "cols", "rows", true));
+  if (vowels.rows.length) parts.push(chartTable(vowels, "Vowels", "vcols", "vrows", true));
+  $("finishChart").innerHTML = parts.join("") || `<p class="chart-empty">No sounds on the chart.</p>`;
+  let i = 0;
+  const num = new Map(deck.map((e) => [e.id, ++i]));
+  $("finishCards").innerHTML = FINISH_GROUPS.map(([label, kinds]) => {
+    const es = deck.filter((e) => by.has(e.id) && kinds.includes(by.get(e.id).status));
+    if (!es.length) return "";
+    return `<section class="fin-group"><h3>${esc(label)} (${es.length})</h3>${es.map((e) => {
+      const s = by.get(e.id), rank = e.rank || rankFor(e.category || ""), note = curseNote(e);
+      return `<article class="mini st-${s.status}" style="--suit:${suitFor(rank)}">
+        <span class="r">${esc(rank)}</span>
+        <div class="hd"><h3>${String(num.get(e.id)).padStart(2, "0")} · ${esc(e.name)}</h3><span class="st">${esc(ST_NAME[s.status])}</span></div>
+        <p>${sanitizeEntryHTML(e)}</p>
+        ${note ? `<ul>${note}</ul>` : ""}
+        ${s.status === "broken" || s.status === "waiting" ? `<p class="why">${esc(s.why)}</p>` : ""}
+      </article>`;
+    }).join("")}</section>`;
+  }).join("");
+  $("finishText").value = finishText(deck, state.chart, st);
+}
 // Back to the roller with a new chart. The caller renders.
 function resetBuild() {
   state.phase = "cards";
   state.chart = newChart();
   saveChart();
 }
-// Shows whichever screen fits the phase and the deck, and refreshes it.
-let shownBuild = false;
+// Shows whichever screen fits the phase and the deck (cards, build or done), and refreshes it.
+const screenFor = () => (!building() ? "cards" : state.phase === "done" ? "done" : "build");
+let shownScreen = "cards";
 function syncPhase() {
-  const b = building();
-  if (b !== shownBuild) {
-    shownBuild = b;
+  const s = screenFor();
+  if (s !== shownScreen) {
+    const wasLocked = shownScreen !== "cards", b = s !== "cards";
+    shownScreen = s;
     $("board").hidden = b; $("deck").hidden = b; $("gameBtn").hidden = b;
-    $("build").hidden = !b;
+    $("build").hidden = s !== "build";
+    $("finish").hidden = s !== "done";
     document.querySelector(".wrap").classList.toggle("building", b);
-    $(b ? "buildProfile" : "deckBody").append($("profile"));
-    $("profIntro").textContent = PROFILE_INTRO[b ? "build" : "cards"];
+    document.body.classList.toggle("on-build", s === "build");
     closePanels();
     closeSoundPop(false);
     closeLinePop(false);
     armClear(null);
-    if (!b) $("soundSearch").value = "";
-    if (b) clearDice();
-    else if (!state.current) setTrayIdle();
+    if ($("finishAsk").open) $("finishAsk").close();
+    if (b !== wasLocked) {
+      $(b ? "buildProfile" : "deckBody").append($("profile"));
+      $("profIntro").textContent = PROFILE_INTRO[b ? "build" : "cards"];
+      if (!b) $("soundSearch").value = "";
+      if (b) clearDice();
+      else if (!state.current) setTrayIdle();
+    }
   }
-  if (b) renderBuild();
+  if (s === "build") renderBuild();
+  else if (s === "done") renderFinish();
   else if (!state.current && !state.busy) idlePrompt();
 }
 function renderBuild() {
@@ -5447,8 +5683,7 @@ function renderBuild() {
 }
 /* The hand's live statuses. Each card's status comes from the deck and the chart and is never stored. Cards are only
    updated in place, so a focused card keeps its focus, and layoutHand moves them to their new places. */
-const hand = { shown: new Map(), status: null };
-const ST_NAME = { broken: "Broken", waiting: "Waiting", later: "For later", settled: "Settled" };
+const hand = { shown: new Map(), status: null, ready: null };
 let factsCache = { chart: null, facts: null };
 // The chart's facts, worked out once per chart. state.chart is replaced whenever it changes.
 function buildFacts() {
@@ -5486,9 +5721,19 @@ function refreshHand() {
   if (st.waiting) parts.push(`<b>${st.waiting} waiting</b>`);
   if (st.settled) parts.push(`${st.settled} settled`);
   if (st.later) parts.push(`${st.later} for later`);
-  const done = !st.broken && !st.waiting && st.settled ? " Every card the chart can settle is settled. Finish arrives in a later update." : "";
+  const ready = !st.broken && !st.waiting;
+  const done = ready && st.settled ? " Every card the chart can settle is settled, so you can finish." : "";
   $("handSum").innerHTML = parts.join(" · ") + "." + done;
   $("cardsPanelBtn").textContent = st.broken ? `Your cards (${st.broken} broken)` : "Your cards";
+  $("cardsTabN").hidden = !st.broken;
+  $("cardsTabN").innerHTML = st.broken ? `${st.broken}<span class="sr-only"> broken</span>` : "";
+  const fb = $("finishBtn");
+  fb.textContent = ready ? "Finish" : "Finish anyway";
+  fb.classList.toggle("accent", ready);
+  fb.title = ready ? "Every card the chart can settle is settled." : `${st.broken + st.waiting} card${st.broken + st.waiting === 1 ? " isn’t" : "s aren’t"} settled yet. You can still finish.`;
+  // Becoming ready, after a change on the chart, is a moment of its own.
+  changed.ready = !first && ready && hand.ready === false;
+  hand.ready = ready;
   layoutHand();
   return changed;
 }
@@ -5499,7 +5744,7 @@ const HAND_MIN = 30; // the least that stays in view, one line of its name, befo
 const HAND_GAP = 8;
 function layoutHand() {
   const box = $("hand"), side = $("buildCards");
-  if (!building()) return;
+  if (screenFor() !== "build") return;
   const order = [...box.children].map((el, i) => ({ el, i, h: el.offsetHeight }))
     .sort((a, b) => (HAND_ORDER[hand.shown.get(a.el.dataset.entry)] ?? 1) - (HAND_ORDER[hand.shown.get(b.el.dataset.entry)] ?? 1) || a.i - b.i);
   if (!order.length) { box.style.height = "0px"; return; }
@@ -5536,22 +5781,24 @@ function layoutHand() {
   box.style.height = Math.round(height) + "px";
 }
 const soundInfoText = (p) => `${p.name}${p.pct != null ? `, in ${fmtPct(p.pct)} of languages` : ""}`;
-function soundHTML(sym) {
+function soundHTML(sym, ro) {
   const p = phonemeInfo(sym) || describePhoneme(sym), cls = (plainSound(p) ? "" : " mod") + (soundFlying.has(sym) ? " flying" : "");
+  if (ro) return `<span class="snd${plainSound(p) ? "" : " mod"}" title="${esc(`/${sym}/, ${soundInfoText(p)}`)}">${esc(sym)}</span>`;
   return `<button class="snd${cls}" type="button" data-snd="${esc(sym)}" data-from="chart" title="${esc(`/${sym}/, ${soundInfoText(p)}`)}">${esc(sym)}</button>`;
 }
 /* Each row and column heading is a button: drag it onto another heading to combine the two lines, or tap it for a
    menu that combines, splits or takes a line out. A merged line shows its class name, with the lines inside below. */
-const lineHead = (line, axis, scope) => {
+const lineHead = (line, axis, scope, ro) => {
   const merged = line.lines.length > 1;
+  if (ro) return `<th scope="${scope}"><span class="lh-ro">${esc(line.name)}${merged ? `<small>${esc(line.lines.join(", "))}</small>` : ""}</span></th>`;
   return `<th scope="${scope}"><button class="lh${merged ? " merged" : ""}" type="button" data-axis="${axis}" data-line="${esc(line.lines[0])}" aria-haspopup="dialog" title="${esc(`${merged ? upperLead(line.name) + ": " + line.lines.join(", ") + ". " : ""}Drag onto another heading to combine them, or tap for options.`)}">${esc(line.name)}${merged ? `<small>${esc(line.lines.join(", "))}</small>` : ""}</button></th>`;
 };
-function chartTable(part, label, colAxis, rowAxis) {
-  const head = part.cols.map((c) => lineHead(c, colAxis, "col")).join("");
-  const rows = part.rows.map((r) => `<tr>${lineHead(r, rowAxis, "row")}${part.cols.map((c) => {
+function chartTable(part, label, colAxis, rowAxis, ro) {
+  const head = part.cols.map((c) => lineHead(c, colAxis, "col", ro)).join("");
+  const rows = part.rows.map((r) => `<tr>${lineHead(r, rowAxis, "row", ro)}${part.cols.map((c) => {
     const syms = part.cells.get(c.id + "|" + r.id);
     const at = `data-c="${esc(c.id)}" data-r="${esc(r.id)}"`;
-    return syms ? `<td ${at}><div class="cell-in">${cellSort(syms).map(soundHTML).join("")}</div></td>` : `<td ${at} class="open" aria-label="Open cell"></td>`;
+    return syms ? `<td ${at}><div class="cell-in">${cellSort(syms).map((s) => soundHTML(s, ro)).join("")}</div></td>` : `<td ${at} class="open" aria-label="Open cell"></td>`;
   }).join("")}</tr>`).join("");
   const open = `${part.open} open cell${part.open === 1 ? "" : "s"}`;
   return `<section class="chart-part" aria-label="${esc(label)}"><h3>${esc(label)} <span class="oc">· ${open}</span></h3><div class="chart-scroll"><table class="chart"><thead><tr><td aria-hidden="true" style="border:0"></td>${head}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
@@ -5652,7 +5899,8 @@ function addSound(sym, from) {
   const changed = chartChanged(true);
   const el = chartSoundEl(sym);
   if (el) revealSound(el);
-  if (fly) flySound(sym, from);
+  if (fly) flySound(sym, from); else lockMoment(el);
+  statusMoment(changed, fly ? 260 : 120);
   liveSay(`/${sym}/ added, ${p.name}.${changeNote(changed)}`);
   // The reason is on the card. When the cards are in a closed panel, a message says so too.
   if (changed.broken.length && !handInView()) toast(`/${sym}/ broke ${changeNames(changed.broken)}. ${warn.join(" ")}`, 4500);
@@ -5665,7 +5913,47 @@ function removeSound(sym) {
   if (state.phase !== "build" || !state.chart.sounds.includes(sym)) return;
   state.chart = { ...state.chart, sounds: state.chart.sounds.filter((s) => s !== sym) };
   const changed = chartChanged(true);
+  sfx("unlock");
+  statusMoment(changed, 120);
   liveSay(`/${sym}/ removed.${changeNote(changed)}`);
+}
+/* Sounds and effects for the build. A sound locking in clicks and sparks at its cell. A card settling or breaking
+   sounds a beat later, so both are heard, and every card settling at once is a moment of its own. */
+function lockMoment(el) {
+  sfx("lock", Math.max(0, state.chart.sounds.length - 1));
+  if (!el || !el.isConnected || !fxOn()) return;
+  const [x, y] = rectMid(el.getBoundingClientRect());
+  fxBurst(x, y, { n: 12, speed: 170, life: 0.4, size: 2.5, gravity: 0, drag: 4 });
+}
+function statusMoment(changed, delay) {
+  if (!changed) return;
+  setTimeout(() => {
+    if (screenFor() !== "build") return;
+    if (changed.ready) readyMoment();
+    else if (changed.broken.length) { sfx("crack"); cardBurst(changed.broken, "--danger"); }
+    else if (changed.settled.length) { sfx("chime"); cardBurst(changed.settled, "--suit-4"); }
+  }, delay);
+}
+// Sparks at the corner of each card in the hand, where layoutHand is moving it.
+function cardBurst(ids, color) {
+  if (!fxOn() || !handInView()) return;
+  const box = $("hand").getBoundingClientRect();
+  for (const id of ids) {
+    const el = $("hand").querySelector(`.mini[data-entry="${CSS.escape(id)}"]`);
+    if (!el) continue;
+    const y = box.top + (parseFloat(el.style.getPropertyValue("--y")) || 0) + 18;
+    if (y > 0 && y < innerHeight) fxBurst(box.left + 22, y, { color, n: 16, speed: 210, life: 0.5, gravity: 240 });
+  }
+}
+function readyMoment() {
+  sfx("shimmer");
+  const b = $("finishBtn");
+  b.classList.remove("ready"); void b.offsetWidth; if (!RM) b.classList.add("ready");
+  const r = b.getBoundingClientRect();
+  if (!r.width) return;
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  fxBurst(x, y, { color: ["--suit-1", "--suit-2", "--suit-3", "--suit-4", "--suit-5"], n: 50, speed: 380, confetti: true, life: 1.1 });
+  fxFloat("All settled", x, y + 42, { size: 24 });
 }
 const chartSoundEl = (sym) => $("chartSheet").querySelector(`[data-snd="${CSS.escape(sym)}"]`);
 // Brings a sound into view, clear of the palette stuck to the top of the screen.
@@ -5693,6 +5981,7 @@ function flySound(sym, from) {
     soundFlying.delete(sym);
     const now = chartSoundEl(sym);
     if (now) { now.classList.remove("flying"); now.classList.add("arrive"); }
+    lockMoment(now);
   };
   const el = chartSoundEl(sym);
   if (!el) { land(); return; }
@@ -5844,10 +6133,12 @@ function shownOn(axis) {
   return axis.endsWith("cols") ? part.cols : part.rows;
 }
 // Applies a change to the merges, then says what happened and keeps focus on the line's heading.
-function changeLines(axis, lines, chart, say) {
+function changeLines(axis, lines, chart, say, sound = "unlock") {
   if (state.phase !== "build") return;
   state.chart = chart;
   const changed = chartChanged(true), el = lines.map((l) => lineHeadEl(axis, l)).find(Boolean);
+  sfx(sound);
+  statusMoment(changed, 160);
   if (el) {
     el.focus({ preventScroll: true });
     if (!RM) el.classList.add("joined");
@@ -5857,9 +6148,9 @@ function changeLines(axis, lines, chart, say) {
 }
 function combineLines(axis, a, b) {
   const m = mergeCheck(state.chart, axis, a, b);
-  if (!m.ok) { toast(m.reason); return; }
+  if (!m.ok) { sfx("nope"); toast(m.reason); return; }
   const was = [groupName(axis, a), groupName(axis, b)];
-  changeLines(axis, [a], mergeChart(state.chart, axis, a, b), `${upperLead(was[0])} and ${was[1]} combined as ${m.name}.`);
+  changeLines(axis, [a], mergeChart(state.chart, axis, a, b), `${upperLead(was[0])} and ${was[1]} combined as ${m.name}.`, "join");
 }
 function splitLines(axis, line) {
   const g = lineGroup(state.chart, axis, line), name = lineTitle(axis, g);
@@ -5997,6 +6288,7 @@ function linePointerUp(e) {
   const c = over && over.dataset.axis === d.axis ? d.checks.get(over.dataset.line) : null;
   if (c && c.ok) { d.ghost.remove(); combineLines(d.axis, d.line, over.dataset.line); return; }
   ghostBack(d.ghost, d.rect);
+  if (c || over) sfx("nope");
   if (c) toast(c.reason);
   else if (over && over.dataset.axis !== d.axis) toast(AXIS_WORD[d.axis] === "row" ? "A row only combines with another row." : "A column only combines with another column.");
 }
@@ -6062,22 +6354,31 @@ function wirePalette() {
 }
 // Below 1200 px, the cards and the profile are panels that slide in.
 let panelFrom = null;
+// On a phone, tabs along the bottom do the same, and the Chart tab closes them.
 function openPanel(id, from) {
   closePanels();
   panelFrom = from;
   $(id).classList.add("open");
   from.setAttribute("aria-expanded", "true");
   $("panelScrim").hidden = false;
-  $(id).querySelector("[data-close-panel]").focus();
+  syncTabs(id);
+  const close = $(id).querySelector("[data-close-panel]");
+  if (close && close.offsetParent) close.focus();
+  else { $(id).tabIndex = -1; $(id).focus({ preventScroll: true }); }
+  if (id === "buildCards") layoutHand();
 }
-function closePanels() {
+function closePanels(keepFocus) {
   const open = document.querySelector(".build-side.open");
   document.querySelectorAll(".build-side.open").forEach((x) => x.classList.remove("open"));
   $("panelScrim").hidden = true;
   $("cardsPanelBtn").setAttribute("aria-expanded", "false");
   $("profilePanelBtn").setAttribute("aria-expanded", "false");
-  if (open && panelFrom && panelFrom.isConnected) panelFrom.focus();
+  syncTabs("chart");
+  if (open && !keepFocus && panelFrom && panelFrom.isConnected) panelFrom.focus();
   panelFrom = null;
+}
+function syncTabs(on) {
+  $("buildTabs").querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tab === on)));
 }
 
 /* ---------- Editor ---------- */
@@ -6185,20 +6486,35 @@ $("copyBtn").addEventListener("click", async () => {
 let clearArmed = null;
 function armClear(b) {
   clearTimeout(clearArmed);
-  for (const x of [$("clearBtn"), $("buildClearBtn")]) { x.dataset.armed = ""; x.textContent = "Clear deck"; }
+  for (const x of [$("clearBtn"), $("buildClearBtn"), $("finishClearBtn")]) { x.dataset.armed = ""; x.textContent = "Clear deck"; }
   if (!b) return;
   b.dataset.armed = "1";
-  b.textContent = b.id === "buildClearBtn" ? "Clear your deck and chart? Click again" : `Remove all ${state.deck.length}? Click again`;
+  b.textContent = b.id !== "clearBtn" ? "Clear your deck and chart? Click again" : `Remove all ${state.deck.length}? Click again`;
   clearArmed = setTimeout(() => armClear(null), 3500);
 }
-for (const id of ["clearBtn", "buildClearBtn"]) $(id).addEventListener("click", () => {
+for (const id of ["clearBtn", "buildClearBtn", "finishClearBtn"]) $(id).addEventListener("click", () => {
   const b = $(id);
   if (b.dataset.armed === "1") { armClear(null); clearDeck(); } else armClear(b);
 });
 wirePalette();
 $("cardsPanelBtn").addEventListener("click", () => openPanel("buildCards", $("cardsPanelBtn")));
 $("profilePanelBtn").addEventListener("click", () => openPanel("buildProfile", $("profilePanelBtn")));
-$("panelScrim").addEventListener("click", closePanels);
+$("panelScrim").addEventListener("click", () => closePanels());
+$("buildTabs").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tab]");
+  if (!b) return;
+  if (b.dataset.tab === "chart") { closePanels(true); b.focus(); }
+  else if ($(b.dataset.tab).classList.contains("open")) { closePanels(true); b.focus(); }
+  else openPanel(b.dataset.tab, b);
+});
+$("finishBtn").addEventListener("click", finishClick);
+$("finishAsk").addEventListener("close", () => { if ($("finishAsk").returnValue === "finish") finishBuild(); else $("finishBtn").focus(); });
+$("finishBackBtn").addEventListener("click", backToChart);
+$("finishCopyBtn").addEventListener("click", async () => {
+  const text = $("finishText").value;
+  try { await navigator.clipboard.writeText(text); toast("Chart and cards copied."); sfx("chime"); }
+  catch { $("finishPlain").open = true; $("finishText").focus(); $("finishText").select(); toast("Copy was blocked. The text is selected below."); }
+});
 $("build").addEventListener("click", (e) => { if (e.target.closest("[data-close-panel]")) closePanels(); });
 function syncSoundBtn() { const b = $("soundBtn"); b.setAttribute("aria-pressed", String(soundOn)); b.textContent = soundOn ? "Sound on" : "Sound off"; }
 $("soundBtn").addEventListener("click", () => { soundOn = !soundOn; ls.set("pc.sound", soundOn); syncSoundBtn(); if (soundOn) sfx("clack", 0.4); });

@@ -1,6 +1,6 @@
 # Phonology Challenge: card expansion plan
 
-As of 2026-11-08 (Phases 1 to 7 built; Phase 8, motion and sound, has sessions 1 to 5 of 6 done, with session 6 parked; Phase 9, the phonology build phase, has sessions 1 to 5 of 6 done). Editable copy: [Claude Doc](https://claude.ai/artifact/6R1fk5PSq4ZNwtJ4TxJ9CR). This file is the repo snapshot of that doc; if they differ, ask which one is current.
+As of 2026-11-08 (Phases 1 to 7 built; Phase 8, motion and sound, has sessions 1 to 5 of 6 done, with session 6 parked; Phase 9, the phonology build phase, has all 6 sessions done). Editable copy: [Claude Doc](https://claude.ai/artifact/6R1fk5PSq4ZNwtJ4TxJ9CR). This file is the repo snapshot of that doc; if they differ, ask which one is current.
 
 ## Where things stand
 
@@ -13,8 +13,8 @@ As of 2026-11-08 (Phases 1 to 7 built; Phase 8, motion and sound, has sessions 1
 - **Phase 5, done:** 21 new cards (93 in all): two gap cards, templates for syllable size, codas and hiatus, four tone cards, rule-interaction and morphology cards, and cards for each coverage gap. Extrametricality now waits for a foot-based stress system. The new card wording is a first draft for the user to reword. Details and the new interpretations are in "Phase 5 as built".
 - **Phase 6, done:** 3 modifier cards (96 in all): Re-roll, Flip and Free pick, marked with a new `modifier=` tag. Re-roll and Flip change a kept card, checked against the deck without it, and save over the old entry with a note of what it said before. Free pick gives a token for choosing the next option yourself. Consonant harmony now has a `[do/don't]`. Details and the interpretations behind them are in "Phase 6 as built".
 - **Phase 8, in progress:** motion and sound. The user chose arcade-style effects, a full sound set on by default, big curse moments, and flourishes for rare outcomes, the top face and deck milestones. Sessions 1 to 5 of 6 are done and on the [preview page](https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv). See "Motion and sound".
-- **Phase 9, in progress:** the phonology build phase, where the player builds the phoneme chart their cards describe. Session 1, the chart logic with no interface yet, is done. It found decks with no possible chart. The pile now crosses out numbers the table can't reach, and Finish anyway will cover the rest. The definition of a symmetrical set still needs the user's check. See "Session 1 as built" under "Phonology build phase (Phase 9)". Session 2, the screen, is done: at 12 cards the tray offers Build or Draw one more, and building locks the deck and opens the three-column screen. See "Session 2 as built". Session 3, adding sounds, is done: the IPA chart, search, tap or drag to add, removing a sound, and dimmed sounds with reasons. See "Session 3 as built". Session 4, the hand, is done: the cards overlap and show their status live, with the reason, and the profile shows how many sounds on the chart count toward each line. It's the first full playable loop, though Finish waits for session 6. See "Session 4 as built". Session 5, combining, is done: drag a row or column heading onto another to combine them, or tap it for a menu that combines, splits or takes a line out, and each chart shows its open cells. See "Session 5 as built".
-- **Next step:** build Phase 9 one session at a time, starting with the first session not marked done under "Sessions" in "Phonology build phase (Phase 9)". Each session republishes the preview page. Phase 8 session 6 (going live) and the other open items are saved under "Parked for later" until the user returns to them.
+- **Phase 9, done:** the phonology build phase, where the player builds the phoneme chart their cards describe. Session 1, the chart logic with no interface yet, is done. It found decks with no possible chart. The pile now crosses out numbers the table can't reach, and Finish anyway will cover the rest. The definition of a symmetrical set still needs the user's check. See "Session 1 as built" under "Phonology build phase (Phase 9)". Session 2, the screen, is done: at 12 cards the tray offers Build or Draw one more, and building locks the deck and opens the three-column screen. See "Session 2 as built". Session 3, adding sounds, is done: the IPA chart, search, tap or drag to add, removing a sound, and dimmed sounds with reasons. See "Session 3 as built". Session 4, the hand, is done: the cards overlap and show their status live, with the reason, and the profile shows how many sounds on the chart count toward each line. It's the first full playable loop, though Finish waits for session 6. See "Session 4 as built". Session 5, combining, is done: drag a row or column heading onto another to combine them, or tap it for a menu that combines, splits or takes a line out, and each chart shows its open cells. See "Session 5 as built". Session 6, finishing, is done: Finish when every card the chart can settle is settled, or Finish anyway with a list of what isn't, then the finished chart and a summary to copy, sounds and effects for the build, and tabs on a phone. See "Session 6 as built".
+- **Next step:** Phase 9 is built and on the preview page. Ask the user what comes next: playing the preview and fixing what they find, going live (Phase 8 session 6), or the items under "Parked for later". The small choices in each "as built" note are still for the user to confirm.
 
 ## Summary
 
@@ -277,7 +277,7 @@ Preview page: https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv
 
 ## Phonology build phase (Phase 9)
 
-Phase 9 adds the game's second half: after enough kept cards, the player builds the actual phoneme chart their cards describe. The player drags sounds onto a central chart, each sound locks into its place and manner, and each kept card shows live whether the chart satisfies it. Status: sessions 1 to 5 of 6 done.
+Phase 9 adds the game's second half: after enough kept cards, the player builds the actual phoneme chart their cards describe. The player drags sounds onto a central chart, each sound locks into its place and manner, and each kept card shows live whether the chart satisfies it. Status: all 6 sessions done.
 
 ### Decided (2026-11-06)
 
@@ -285,7 +285,7 @@ Phase 9 adds the game's second half: after enough kept cards, the player builds 
 - **Sounds that break a card:** the sound still locks in and the card shows as broken, with the reason. Sounds that would break a card are dimmed in the IPA chart and search as a warning. The player can't finish while anything is broken.
 - **Cards the chart can't settle:** stress, tone, phonotactics, sound rules and morphology cards stay in the hand, marked "for later". They don't block finishing, and later phases can settle them.
 - **Finishing:** Finish opens when every chart card is settled and nothing is broken. It shows the final chart and a summary to copy as text.
-- **Finish anyway:** the player can also finish with cards still unsettled, since some decks have no possible chart. It's built in session 6. Proposal: it's always offered and lists the unsettled cards first, because the solver can't prove a deck has no chart.
+- **Finish anyway:** the player can also finish with cards still unsettled, since some decks have no possible chart. Built in session 6 as proposed: it's always offered and lists the unsettled cards first, because the solver can't prove a deck has no chart.
 - **Card count:** 12 kept cards for now, set by one constant (`BUILD_AT`). It may tie in with the parked question about a fixed challenge size.
 - **Settled cards:** they fade and tuck to the bottom of the hand for now, kept in one CSS class so the look is easy to swap.
 - **Natural classes:** the classes stick to categories established by phonetics. Trills and taps are not approximants.
@@ -420,7 +420,7 @@ Phase 9 is built over six sessions, on the same preview page as Phase 8. Each on
 | 3. Adding sounds | The collapsible IPA chart, PHOIBLE search, dragging with lock-in, tap to add, removing a sound. Dimmed sounds with reasons. | New palette and drag code | Done |
 | 4. The hand | Overlapping cards with hover, live statuses, settled cards fading and tucking to the bottom, and placed counts in the profile panel. First full playable loop. | New hand render, `renderProfile` | Done |
 | 5. Combining | Header dragging, valid targets lighting up, snap-back with a reason, named merged lines, splitting, the "Combine with" menu, open cells. | Chart render, drag code | Done |
-| 6. Finish and polish | The Finish screen, Finish anyway and copy as text, sounds and effects for lock-in and settling, phone layout, and the user's fixes from playing. | New finish screen, effects | Not started |
+| 6. Finish and polish | The Finish screen, Finish anyway and copy as text, sounds and effects for lock-in and settling, phone layout, and the user's fixes from playing. | New finish screen, effects | Done |
 
 **Every session:** run `node scripts/check-cards.js`, do one headless Playwright run with effects on, effects off and reduced motion, then commit, republish the preview page and mark the status in both copies of the plan.
 
@@ -528,6 +528,25 @@ Every row and column heading on the chart is a button. Drag one onto another to 
 - The heading that changed gives a short pulse, except with reduced motion. Sounds for combining wait for session 6, with the other sounds for the build.
 - On touch, a heading drag starts after the same short hold as a sound. Near the edges, the page scrolls, and so does a wide chart.
 - Found while testing: on a phone, the open IPA chart covers almost the whole screen, so the chart is out of reach until it's collapsed. That's for session 6's phone layout.
+
+### Session 6 as built
+
+A **Finish** button sits in the build screen's header. Until every card the chart can settle is settled, with nothing broken, it reads **Finish anyway**, and it asks first: a box lists the unsettled cards, broken first, each with its reason, and offers Keep building or Finish anyway. Once everything is settled, the button reads Finish and lights up.
+
+Finishing locks the chart and shows the finished screen: the chart as built, without the buttons, the cards grouped as Not settled, Settled and For later, and **Copy as text**, with the plain text below it. The text holds the chart one line per row, every sound with its name, and the cards by group, with the reason for each one not settled. A reload, or another device, comes back to the same screen.
+
+`check-cards.js` adds tests for the chart as text and checks the summary of every random deck. The finish, Finish anyway, copy, reload and phone checks passed with effects on, effects off and reduced motion.
+
+**Small choices, for the user to check:**
+
+- The Finish button is in the header beside Clear deck, not under the profile as in the sketch, so it's in reach at every width, including on a phone.
+- **Back to the chart** on the finished screen reopens the build, with the deck still locked. Clear deck is there too.
+- Sounds for the build: a click that climbs a scale as the chart fills when a sound locks in, a soft fall when one is removed, two notes meeting when lines combine, and a low buzz when a drop doesn't fit. A card settling chimes and a card breaking cracks, a beat after the lock so both are heard. When the last card settles, a shimmer, confetti from the Finish button and "All settled". Finishing plays a fanfare with confetti. Sound follows the Sound setting. Sparks and confetti follow Effects and reduced motion.
+- **On a phone** (560 px and below): tabs along the bottom for Chart, Cards and Profile replace the header's panel buttons. Cards and Profile fill the screen above the tabs, and the Cards tab shows how many cards are broken. Messages sit above the tabs.
+- The open IPA chart is shorter on a phone (about a quarter of the screen), so the chart below keeps more than half of it. On a phone held sideways, the palette scrolls with the page instead of sticking.
+- No fixes from playing were noted, so none were made in this session.
+
+**Found while testing:** `check-cards.js` sometimes never finished, about 1 run in 6. The solver sampled sounds from a list with repeats, and when the list had fewer different sounds than it asked for, the loop never ended. Repeats are dropped first now, and 12 runs in a row finished. Only the check was affected, not the game.
 
 ### More ideas (not decided)
 
