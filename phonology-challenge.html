@@ -488,12 +488,49 @@ button.opt.pick.hit { background: var(--suit); color: var(--paper); }
 }
 .build-side h3 { font-family: var(--f-display); font-weight: 800; font-size: 19px; margin: 0; letter-spacing: -.01em; }
 .side-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.hand { display: grid; gap: 10px; }
-.hand .mini { padding: 10px 12px 11px 44px; box-shadow: 0 1px 2px rgba(20, 24, 40, .12); }
+/* The hand: cards overlap like a physical hand, each placed by layoutHand so the whole deck fits the column. Hovering or
+   focusing one brings it to the top with only a transform and the stacking order. */
+.hand { position: relative; }
+.hand .mini {
+  position: absolute; left: 0; right: 0; top: var(--y, 0); z-index: var(--z, 0); padding: 10px 12px 11px 44px; cursor: default;
+  box-shadow: 0 1px 2px rgba(20, 24, 40, .14), 0 -2px 8px rgba(20, 24, 40, .1); border: 1px solid var(--line);
+  transition: top .3s ease-out, transform .15s ease-out;
+}
+.hand .mini:hover, .hand .mini:focus, .hand .mini:focus-within { z-index: 40; transform: translate(6px, calc(-1px * var(--lift, 0))); }
+.hand .mini:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hand .mini .r { left: 6px; top: 12px; }
-.hand .mini h3 { font-size: 15px; padding-right: 0; }
+.hand .mini .hd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.hand .mini h3 { font-size: 15px; padding-right: 0; min-width: 0; }
 .hand .mini p { font-size: 15px; }
 .hand .mini ul { margin-top: 2px; }
+.hand .mini .why { font-size: 13.5px; line-height: 1.35; color: var(--muted); margin: 4px 0 0; }
+.hand .mini .why:empty { display: none; }
+.st {
+  flex: none; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; padding: 1px 7px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--muted); white-space: nowrap;
+}
+.st-broken .st { background: var(--danger); border-color: var(--danger); color: var(--paper); }
+.st-broken { border-color: var(--danger) !important; }
+.st-broken .why { color: var(--danger); }
+.st-settled .st { border-color: color-mix(in srgb, var(--suit-4) 60%, var(--line)); background: color-mix(in srgb, var(--suit-4) 14%, transparent); color: var(--ink); }
+.st-later .st { border-style: dashed; }
+/* Settled cards fade, and layoutHand tucks them to the bottom. */
+.hand .mini.st-settled > * { opacity: .5; }
+.hand .mini.st-settled:hover > *, .hand .mini.st-settled:focus > * { opacity: 1; }
+.hand .mini.now-broken { animation: now-broken .9s ease-out; }
+.hand .mini.now-settled { animation: now-settled .9s ease-out; }
+@keyframes now-broken { 0% { box-shadow: 0 0 0 4px var(--danger); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@keyframes now-settled { 0% { box-shadow: 0 0 0 4px var(--suit-4); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.hand-sum { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.hand-sum b { color: var(--ink); font-weight: 700; }
+.hand-sum .bad { color: var(--danger); }
+.pchip .have, .prow .have {
+  display: inline-block; margin-left: 6px; min-width: 18px; padding: 0 5px; border-radius: 999px; font-family: var(--f-mono); font-size: 11.5px; font-weight: 500;
+  text-align: center; background: color-mix(in srgb, var(--line) 55%, transparent); color: var(--ink); font-style: normal;
+}
+.have.met { background: color-mix(in srgb, var(--suit-4) 30%, transparent); }
+.have.over { background: var(--danger); color: var(--paper); }
+.pchip.ipa.met { border-color: color-mix(in srgb, var(--suit-4) 60%, var(--line)); background: color-mix(in srgb, var(--suit-4) 11%, transparent); }
 .chart-sheet { background: var(--paper); border-radius: 12px; box-shadow: var(--shadow); padding: 18px; display: grid; gap: 22px; min-width: 0; }
 .chart-part { display: grid; gap: 8px; min-width: 0; }
 .chart-part h3 { font-family: var(--f-mono); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); margin: 0; }
@@ -708,6 +745,7 @@ button.opt.pick.hit { background: var(--suit); color: var(--paper); }
           <h3 id="handTitle">Your cards</h3>
           <button class="btn ghost panel-only" data-close-panel type="button">Close</button>
         </div>
+        <p class="hand-sum" id="handSum"></p>
         <div class="hand" id="hand"></div>
       </aside>
       <div class="build-main">
@@ -5200,7 +5238,17 @@ function totalText(t) {
   return t.max < Infinity ? `at most ${t.max}` : `at least ${t.min}`;
 }
 // One feature as a chip: crossed out when ruled out, "3+" for at least 3, "≤2" for at most 2.
-function chipFor(e) {
+// While building, a small count says how many of a key's sounds are on the chart: marked met once the chip's need is
+// reached, and over when a cap or a rule-out is passed.
+function haveBadge(have, need, max) {
+  const cls = have > max ? " over" : need >= 1 && have >= need ? " met" : "";
+  return `<b class="have${cls}" title="${have} on the chart">${have}</b>`;
+}
+function placedFor(e, facts) {
+  if (!facts || !chartKeySet().has(e.key)) return "";
+  return haveBadge((facts.byKey.get(e.key) || []).length, e.need, e.max);
+}
+function chipFor(e, facts) {
   const name = e.disp || keyShort(e.key), flags = Object.keys(e.flags);
   let cls, text;
   if (e.max === 0) { cls = "no"; text = name; }
@@ -5211,9 +5259,14 @@ function chipFor(e) {
   if (flags.length) text += " · " + flags.join(", ");
   const srcs = e.srcs.length ? e.srcs : [e.needSrc];
   const title = (cls === "no" ? "Ruled out by " : cls === "cap" ? "Capped by " : "From ") + srcList(srcs) + (e.implied ? `, through ${keyLabel(e.implied)}` : "");
-  return `<span class="pchip ${cls}" title="${esc(title)}">${cls === "no" ? `<s>${esc(text)}</s>` : esc(text)}</span>`;
+  return `<span class="pchip ${cls}" title="${esc(title)}">${cls === "no" ? `<s>${esc(text)}</s>` : esc(text)}${placedFor(e, facts)}</span>`;
 }
-const prow = (label, value, note, title) => `<div class="prow"${title ? ` title="${esc(title)}"` : ""}><span>${esc(label)}${note ? ` <i>${esc(note)}</i>` : ""}</span><b>${esc(value)}</b></div>`;
+const prow = (label, value, note, title, placed) => `<div class="prow"${title ? ` title="${esc(title)}"` : ""}><span>${esc(label)}${note ? ` <i>${esc(note)}</i>` : ""}${placed || ""}</span><b>${esc(value)}</b></div>`;
+// A total's count on the chart, for the totals the chart can show.
+function placedTotal(name, facts, min, max) {
+  if (!facts || !CHART_TOTALS.has(name) || facts.totals[name] == null) return "";
+  return haveBadge(facts.totals[name], min, FLOOR_TOTALS.has(name) ? Infinity : max);
+}
 function renderProfile() {
   const body = $("profileBody");
   if (!body) return;
@@ -5225,33 +5278,37 @@ function renderProfile() {
   }
   const groups = Object.fromEntries(PROFILE_AREAS.map(([id]) => [id, { chips: [], rows: [] }]));
   let any = false;
+  // While building, each line also shows how many sounds on the chart count toward it.
+  const facts = building() ? buildFacts() : null;
   if (base) {
     const { keys, totals, mandated } = base.prof;
     const req = requirements(base.prof);
     for (const e of keys.values()) {
       if (splitKey(e.key)[0] === "cell" && e.max !== 0) continue; // only gaps show, not every cell a phoneme fills
-      const chip = chipFor(e); if (chip) { groups[keyGroup(e.key)].chips.push(chip); any = true; }
+      const chip = chipFor(e, facts); if (chip) { groups[keyGroup(e.key)].chips.push(chip); any = true; }
     }
     for (const u of ["consonants", "vowels"]) {
       const t = totals.get(u), r = req[u].n;
-      if (!t && !r) continue;
-      groups.size.rows.push(prow(u, t ? totalText(t) : `at least ${r}`, t && r ? `${r} spoken for` : "", t ? "From " + srcList(t.srcs) : "Needed by the cards and phonemes in your deck"));
+      if (!t && !r && !(facts && facts.totals[u])) continue;
+      groups.size.rows.push(prow(u, t ? totalText(t) : r ? `at least ${r}` : "any", t && r ? `${r} spoken for` : "", t ? "From " + srcList(t.srcs) : "Needed by the cards and phonemes in your deck",
+        placedTotal(u, facts, t ? t.min : r, t ? t.max : Infinity)));
     }
     for (const t of totals.values()) {
       if (t.name === "consonants" || t.name === "vowels") continue;
       const info = COUNTS[t.name] || {};
       if (info.band) continue;
-      groups[info.area || "other"].rows.push(prow(countLabel(t.name), totalText(t), t.implied ? `through ${keyLabel(t.implied)}` : "", "From " + srcList(t.srcs.length ? t.srcs : [t.minSrc])));
+      groups[info.area || "other"].rows.push(prow(countLabel(t.name), totalText(t), t.implied ? `through ${keyLabel(t.implied)}` : "", "From " + srcList(t.srcs.length ? t.srcs : [t.minSrc]),
+        placedTotal(t.name, facts, t.min, t.max)));
     }
     for (const m of mandated) {
-      const p = phonemeInfo(m.mandate) || describePhoneme(m.mandate);
-      const title = `${p ? p.name : m.mandate}${p && p.pct != null ? `, ${p.band}, ${fmtPct(p.pct)} of languages` : ""}. From ${m.src.name}.`;
-      groups.phonemes.chips.push(`<span class="pchip ipa" title="${esc(title)}">/${esc(m.mandate)}/</span>`);
+      const p = phonemeInfo(m.mandate) || describePhoneme(m.mandate), on = facts && facts.has.has(m.mandate);
+      const title = `${p ? p.name : m.mandate}${p && p.pct != null ? `, ${p.band}, ${fmtPct(p.pct)} of languages` : ""}. From ${m.src.name}.${facts ? on ? " On the chart." : " Not on the chart yet." : ""}`;
+      groups.phonemes.chips.push(`<span class="pchip ipa${on ? " met" : ""}" title="${esc(title)}">/${esc(m.mandate)}/</span>`);
     }
     for (const b of ["common", "uncommon", "rare"]) {
       const x = req.bands[b];
       if (!x.need) continue;
-      groups.budget.rows.push(prow(`${b} phonemes`, String(x.need), x.mandated ? `${x.mandated} mandated` : ""));
+      groups.budget.rows.push(prow(`${b} phonemes`, String(x.need), x.mandated ? `${x.mandated} mandated` : "", "", placedTotal(b + "-phonemes", facts, x.need, Infinity)));
     }
     if (req.phonemes.n) {
       const room = (totals.get("consonants") ? totals.get("consonants").max : Infinity) + (totals.get("vowels") ? totals.get("vowels").max : Infinity);
@@ -5265,7 +5322,7 @@ function renderProfile() {
     out.push(`<section class="pa"><h4>${esc(title)}</h4>${g.rows.join("")}${g.chips.length ? `<div class="pchips">${g.chips.join("")}</div>` : ""}</section>`);
   }
   if (!any) out.push(`<p class="pempty">Nothing yet. As you keep cards, what they commit the language to shows here.</p>`);
-  else out.push(`<p class="plegend">3+ means at least 3, ≤2 at most 2. Struck through means ruled out. Hover a chip for the cards behind it.</p>`);
+  else out.push(`<p class="plegend">3+ means at least 3, ≤2 at most 2. Struck through means ruled out. Hover a chip for the cards behind it.${facts ? " The small number is how many are on your chart." : ""}</p>`);
   if (base && base.untracked) out.push(`<p class="pnote">${base.untracked === 1 ? "1 card" : base.untracked + " cards"} kept before rolls were recorded ${base.untracked === 1 ? "isn’t" : "aren’t"} in the profile.</p>`);
   if (state.aside.length && !building()) {
     // Copies of a card share a reason, so they're listed once with a count.
@@ -5332,20 +5389,111 @@ function syncPhase() {
   else if (!state.current && !state.busy) idlePrompt();
 }
 function renderBuild() {
-  const deck = deckInOrder();
-  $("hand").innerHTML = deck.map((e) => {
-    const rank = e.rank || rankFor(e.category || ""), note = curseNote(e);
-    return `<article class="mini" style="--suit:${suitFor(rank)}">
+  palette.goals = null;
+  hand.shown = new Map();
+  $("hand").innerHTML = deckInOrder().map((e) => {
+    const rank = e.rank || rankFor(e.category || ""), note = curseNote(e), id = esc(e.id);
+    return `<article class="mini" tabindex="0" data-entry="${id}" style="--suit:${suitFor(rank)}" aria-labelledby="hn-${id}" aria-describedby="hs-${id} hw-${id}">
       <span class="r">${esc(rank)}</span>
-      <span class="n">${esc(e.category)}</span>
-      <h3>${esc(e.name)}</h3>
+      <div class="hd"><h3 id="hn-${id}">${esc(e.name)}</h3><span class="st" id="hs-${id}"></span></div>
       <p>${sanitizeEntryHTML(e)}</p>
       ${note ? `<ul>${note}</ul>` : ""}
+      <span class="n">${esc(e.category)}</span>
+      <p class="why" id="hw-${id}"></p>
     </article>`;
   }).join("");
   chartChanged(false);
-  palette.goals = null;
   renderPalette();
+}
+/* The hand's live statuses. Each card's status comes from the deck and the chart and is never stored. Cards are only
+   updated in place, so a focused card keeps its focus, and layoutHand moves them to their new places. */
+const hand = { shown: new Map(), status: null };
+const ST_NAME = { broken: "Broken", waiting: "Waiting", later: "For later", settled: "Settled" };
+let factsCache = { chart: null, facts: null };
+// The chart's facts, worked out once per chart. state.chart is replaced whenever it changes.
+function buildFacts() {
+  if (factsCache.chart !== state.chart) factsCache = { chart: state.chart, facts: chartFacts(state.chart) };
+  return factsCache.facts;
+}
+// Updates each card's status and reason, and returns the cards that just became broken or settled.
+function refreshHand() {
+  if (!palette.goals) palette.goals = chartGoals(state.deck, cardById);
+  const facts = buildFacts(), first = !hand.shown.size;
+  const cards = palette.goals.map((g) => goalStatus(g, facts));
+  const count = (s) => cards.filter((c) => c.status === s).length;
+  const st = { cards, broken: count("broken"), waiting: count("waiting"), settled: count("settled"), later: count("later") };
+  hand.status = st;
+  const changed = { broken: [], settled: [] };
+  for (const c of cards) {
+    const el = $("hand").querySelector(`.mini[data-entry="${CSS.escape(c.id)}"]`);
+    if (!el) continue;
+    if (hand.shown.get(c.id) !== c.status) {
+      STATUS_RANK.forEach((s) => el.classList.toggle("st-" + s, s === c.status));
+      el.querySelector(".st").textContent = ST_NAME[c.status];
+      el.classList.remove("now-broken", "now-settled");
+      if (!first && (c.status === "broken" || c.status === "settled")) {
+        changed[c.status].push(c.id);
+        void el.offsetWidth;
+        el.classList.add("now-" + c.status);
+      }
+      hand.shown.set(c.id, c.status);
+    }
+    const why = c.status === "settled" ? "" : c.why, w = el.querySelector(".why");
+    if (w.textContent !== why) w.textContent = why;
+  }
+  const parts = [];
+  if (st.broken) parts.push(`<b class="bad">${st.broken} broken</b>`);
+  if (st.waiting) parts.push(`<b>${st.waiting} waiting</b>`);
+  if (st.settled) parts.push(`${st.settled} settled`);
+  if (st.later) parts.push(`${st.later} for later`);
+  const done = !st.broken && !st.waiting && st.settled ? " Every card the chart can settle is settled. Finish arrives in a later update." : "";
+  $("handSum").innerHTML = parts.join(" · ") + "." + done;
+  $("cardsPanelBtn").textContent = st.broken ? `Your cards (${st.broken} broken)` : "Your cards";
+  layoutHand();
+  return changed;
+}
+// Cards show broken first, then waiting, for later and settled, each group in deck order.
+const HAND_ORDER = { broken: 0, waiting: 1, later: 2, settled: 3 };
+const HAND_PEEK = 48; // how much of a card stays in view when there is room: its name and status
+const HAND_MIN = 30; // the least that stays in view, one line of its name, before the column scrolls
+const HAND_GAP = 8;
+function layoutHand() {
+  const box = $("hand"), side = $("buildCards");
+  if (!building()) return;
+  const order = [...box.children].map((el, i) => ({ el, i, h: el.offsetHeight }))
+    .sort((a, b) => (HAND_ORDER[hand.shown.get(a.el.dataset.entry)] ?? 1) - (HAND_ORDER[hand.shown.get(b.el.dataset.entry)] ?? 1) || a.i - b.i);
+  if (!order.length) { box.style.height = "0px"; return; }
+  // The room left in the column below the summary, so the whole hand fits without scrolling.
+  const cs = getComputedStyle(side), cap = parseFloat(cs.maxHeight);
+  const room = (isNaN(cap) ? side.clientHeight : cap) - box.offsetTop - parseFloat(cs.paddingBottom) - 2;
+  const full = (xs) => xs.reduce((n, x) => n + x.h + HAND_GAP, 0);
+  const spread = (xs, space) => xs.length < 2 || full(xs) - HAND_GAP <= space ? Infinity : Math.max(HAND_MIN, (space - xs[xs.length - 1].h) / (xs.length - 1));
+  // Broken and waiting cards get the room first, in full if it's there, and the cards for later and settled overlap
+  // below them. When that leaves the broken and waiting cards no more than an even share, every card overlaps alike.
+  const quiet = order.filter((x) => (HAND_ORDER[hand.shown.get(x.el.dataset.entry)] ?? 1) >= 2), loud = order.slice(0, order.length - quiet.length);
+  const even = spread(order, room);
+  let steps = order.map(() => even);
+  if (even < Infinity && quiet.length && loud.length) {
+    const squeezed = (quiet.length - 1) * HAND_PEEK + quiet[quiet.length - 1].h;
+    if (full(loud) + squeezed <= room) steps = order.map((x, k) => (k < loud.length ? Infinity : spread(quiet, room - full(loud))));
+    else {
+      const share = (room - squeezed) / loud.length;
+      if (share > even) steps = order.map((x, k) => (k < loud.length ? share : HAND_PEEK));
+    }
+  }
+  let y = 0, height = 0;
+  order.forEach((x, k) => {
+    x.top = y;
+    height = Math.max(height, y + x.h);
+    y += Math.min(steps[k], x.h + HAND_GAP);
+  });
+  order.forEach((x, k) => {
+    x.el.style.setProperty("--y", Math.round(x.top) + "px");
+    x.el.style.setProperty("--z", String(k + 1));
+    // A card near the bottom rises when it's brought to the top, so all of it shows.
+    x.el.style.setProperty("--lift", String(Math.max(0, Math.round(x.top + x.h - height))));
+  });
+  box.style.height = Math.round(height) + "px";
 }
 const soundInfoText = (p) => `${p.name}${p.pct != null ? `, in ${fmtPct(p.pct)} of languages` : ""}`;
 function soundHTML(sym) {
@@ -5390,7 +5538,10 @@ function chartChanged(save) {
   $("buildCount").textContent = `${c} card${c === 1 ? "" : "s"} · ${n} sound${n === 1 ? "" : "s"}`;
   renderChart();
   palette.warn = null;
+  const changed = refreshHand();
+  renderProfile();
   if (save) { saveChart(); refreshPalette(); }
+  return changed;
 }
 const palCell = (syms) => `<div class="pal-in">${syms.map((s) => `<button class="pal-snd" type="button" data-snd="${esc(s)}" data-from="palette">${esc(s)}</button>`).join("")}</div>`;
 function palTable(part, label) {
@@ -5452,18 +5603,23 @@ function addSound(sym, from) {
   const warn = warningsFor(sym), fly = !RM && from;
   if (fly) soundFlying.add(sym);
   state.chart = { ...state.chart, sounds: state.chart.sounds.concat(sym) };
-  chartChanged(true);
+  const changed = chartChanged(true);
   const el = chartSoundEl(sym);
   if (el) revealSound(el);
   if (fly) flySound(sym, from);
-  liveSay(`/${sym}/ added, ${p.name}.${warn.length ? " " + warn.join(" ") : ""}`);
-  if (warn.length) toast(warn.join(" "), 4500);
+  liveSay(`/${sym}/ added, ${p.name}.${changeNote(changed)}`);
+  // The reason is on the card. When the cards are in a closed panel, a message says so too.
+  if (changed.broken.length && !handInView()) toast(`/${sym}/ broke ${changeNames(changed.broken)}. ${warn.join(" ")}`, 4500);
 }
+const handInView = () => matchMedia("(min-width: 1200px)").matches || $("buildCards").classList.contains("open");
+const changeNames = (ids) => ids.map((id) => (state.deck.find((e) => e.id === id) || {}).name).filter(Boolean).join(", ");
+const changeNote = (changed) => (changed.settled.length ? ` Settled: ${changeNames(changed.settled)}.` : "")
+  + (changed.broken.length ? ` Broken: ${changeNames(changed.broken)}.` : "");
 function removeSound(sym) {
   if (state.phase !== "build" || !state.chart.sounds.includes(sym)) return;
   state.chart = { ...state.chart, sounds: state.chart.sounds.filter((s) => s !== sym) };
-  chartChanged(true);
-  liveSay(`/${sym}/ removed.`);
+  const changed = chartChanged(true);
+  liveSay(`/${sym}/ removed.${changeNote(changed)}`);
 }
 const chartSoundEl = (sym) => $("chartSheet").querySelector(`[data-snd="${CSS.escape(sym)}"]`);
 // Brings a sound into view, clear of the palette stuck to the top of the screen.
@@ -5853,8 +6009,10 @@ document.addEventListener("keydown", (e) => {
 let rz;
 addEventListener("resize", () => {
   clearTimeout(rz);
-  rz = setTimeout(() => { if (!state.current) layoutIdle(); else state.dice.forEach((d) => d.clamp()); }, 120);
+  rz = setTimeout(() => { if (!state.current) layoutIdle(); else state.dice.forEach((d) => d.clamp()); layoutHand(); }, 120);
 });
+// Card heights change once the fonts arrive.
+if (document.fonts) document.fonts.ready.then(() => layoutHand());
 
 /* ---------- Boot ---------- */
 // The built-in list renamed a few cards; move saved ids to the new names.
