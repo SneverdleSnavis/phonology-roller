@@ -211,6 +211,12 @@ const occl = mergeChart(chartOf("p", "t", "k", "m", "n"), "rows", "plosive", "na
 lay = chartLayout(occl).consonants;
 eq([lay.rows.map((c) => c.name), lay.open, lay.cells.get("velar|plosive+nasal")], [["occlusive"], 0, ["k"]], "merged rows");
 eq(chartLayout(splitChart(occl, "rows", "nasal")).consonants.open, 1, "splitting");
+const cor = mergeChart(mergeChart(chartOf("t̪", "t", "ʈ"), "cols", "dental", "alveolar"), "cols", "alveolar", "retroflex");
+eq(chartLayout(cor).consonants.cols.map((c) => c.name), ["coronal"], "merging a merged line");
+eq(chartLayout(takeOutLine(cor, "cols", "retroflex")).consonants.cols.map((c) => c.name), ["denti-alveolar", "retroflex"], "taking one line out of a merge");
+eq(chartLayout(takeOutLine(occl, "rows", "nasal")).consonants.rows.map((c) => c.name), ["plosive", "nasal"], "taking a line out of a pair splits it");
+eq(mergePartners(chartOf("p", "t", "k"), "cols", "alveolar", chartLayout(chartOf("p", "t", "k")).consonants.cols).map((x) => [x.name, x.check.ok && x.check.name]), [["bilabial", false], ["velar", false]], "no partners for alveolar");
+eq(mergePartners(chartOf("p", "t", "k"), "cols", "velar", chartLayout(chartOf("p", "t", "k")).consonants.cols).map((x) => [x.name, x.check.ok && x.check.name]), [["bilabial", "peripheral"], ["alveolar", false]], "partners for velar");
 eq(chartLayout(mergeChart(chartOf("p", "t", "k"), "cols", "bilabial", "velar")).consonants.cols.map((c) => c.name), ["peripheral", "alveolar"], "a merged line sits where the first one was");
 eq(cleanChart({ sounds: ["k", "k", "not a sound"], merges: { cols: [["alveolar", "velar"], ["dental", "alveolar"]] } }), { sounds: ["k"], merges: { cols: [["dental", "alveolar"]], rows: [], vrows: [], vcols: [] } }, "cleaning a saved chart");
 // Card status. entryOf keeps a card with the given value for each slot, by its label; null skips a slot.

@@ -536,7 +536,31 @@ button.opt.pick.hit { background: var(--suit); color: var(--paper); }
 .chart-part h3 { font-family: var(--f-mono); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); margin: 0; }
 .chart-scroll { overflow-x: auto; min-width: 0; }
 .chart { border-collapse: collapse; }
-.chart th { font-family: var(--f-mono); font-weight: 500; font-size: 11.5px; line-height: 1.25; color: var(--muted); padding: 6px 8px; }
+.chart th { font-family: var(--f-mono); font-weight: 500; font-size: 11.5px; line-height: 1.25; color: var(--muted); padding: 3px 4px; }
+.chart .lh {
+  display: inline-grid; gap: 1px; justify-items: inherit; font: inherit; color: inherit; text-align: inherit; background: none; border: 1px solid transparent; border-radius: 6px;
+  padding: 3px 5px; cursor: grab; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.chart thead .lh { justify-items: center; }
+.chart tbody .lh { justify-items: end; }
+.chart .lh:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--ink); }
+.chart .lh.merged { color: var(--ink); }
+.chart .lh small { font-size: 10px; color: var(--muted); white-space: normal; max-width: 130px; }
+.chart .lh.lifted { opacity: .35; }
+.chart .lh.joined { animation: snd-arrive .32s ease-out; }
+.chart-sheet.joining .lh:not(.join-ok):not(.lifted) { opacity: .4; }
+.chart-sheet.joining .lh.join-ok { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--ink); }
+.chart-sheet.joining .lh.join-ok.join-over { background: var(--accent); color: var(--accent-ink); }
+.chart-sheet.joining .lh.join-ok.join-over small { color: inherit; }
+.chart-sheet.joining .lh.join-no.join-over { opacity: .85; border-color: var(--danger); color: var(--danger); }
+.chart-part h3 .oc { letter-spacing: .06em; text-transform: none; }
+.snd-ghost.line-ghost { font-family: var(--f-mono); font-size: 13px; height: 34px; }
+.line-pop { width: min(270px, calc(100vw - 32px)); }
+.lp-acts { display: grid; gap: 6px; justify-items: stretch; width: 100%; }
+.lp-acts .btn { margin: 0; text-align: left; }
+.lp-acts .btn small { color: var(--muted); font-size: 12px; }
+.lp-h { margin: 8px 0 0; font-family: var(--f-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.lp-none { margin: 0; color: var(--muted); font-size: 13.5px; }
 .chart thead th { min-width: 76px; vertical-align: bottom; text-align: center; }
 .chart tbody th { position: sticky; left: 0; z-index: 1; background: var(--paper); text-align: right; white-space: nowrap; }
 .chart td { min-width: 76px; height: 54px; padding: 5px 8px; border: 1px solid var(--line); text-align: center; }
@@ -772,6 +796,11 @@ button.opt.pick.hit { background: var(--suit); color: var(--paper); }
   <b id="soundPopName"></b>
   <span id="soundPopInfo"></span>
   <button class="btn" id="soundPopRemove" type="button">Remove</button>
+</div>
+<div class="snd-pop line-pop" id="linePop" role="dialog" aria-labelledby="linePopName" aria-describedby="linePopInfo" hidden>
+  <b id="linePopName"></b>
+  <span id="linePopInfo"></span>
+  <div class="lp-acts" id="linePopActs"></div>
 </div>
 <p class="sr-only" id="buildLive" aria-live="polite"></p>
 
@@ -2618,6 +2647,16 @@ function mergeChart(chart, axis, a, b) {
 }
 function splitChart(chart, axis, line) {
   return { ...chart, merges: { ...chart.merges, [axis]: chart.merges[axis].filter((g) => !g.includes(line)) } };
+}
+// Takes one line out of a merge. The rest stay merged when two or more are left, since part of a class is still in it.
+function takeOutLine(chart, axis, line) {
+  const g = lineGroup(chart, axis, line);
+  if (g.length < 3) return splitChart(chart, axis, line);
+  return { ...chart, merges: { ...chart.merges, [axis]: chart.merges[axis].map((x) => (x === g ? x.filter((l) => l !== line) : x)) } };
+}
+// The shown lines the line holding `line` could combine with, each with its mergeCheck. `shown` is from chartLayout.
+function mergePartners(chart, axis, line, shown) {
+  return shown.filter((x) => !x.lines.includes(line)).map((x) => ({ ...x, check: mergeCheck(chart, axis, line, x.lines[0]) }));
 }
 // Semivowels: the profile counts these as approximants, and the chart gives them their own row.
 function isGlide(p) { return p.manner === "approximant" && !p.lateral && p.places.some((x) => x === "palatal" || x === "velar"); }
@@ -5380,6 +5419,7 @@ function syncPhase() {
     $("profIntro").textContent = PROFILE_INTRO[b ? "build" : "cards"];
     closePanels();
     closeSoundPop(false);
+    closeLinePop(false);
     armClear(null);
     if (!b) $("soundSearch").value = "";
     if (b) clearDice();
@@ -5500,22 +5540,27 @@ function soundHTML(sym) {
   const p = phonemeInfo(sym) || describePhoneme(sym), cls = (plainSound(p) ? "" : " mod") + (soundFlying.has(sym) ? " flying" : "");
   return `<button class="snd${cls}" type="button" data-snd="${esc(sym)}" data-from="chart" title="${esc(`/${sym}/, ${soundInfoText(p)}`)}">${esc(sym)}</button>`;
 }
-// A merged line's heading lists the lines inside it when hovered.
-const lineHead = (line, attrs) => `<th ${attrs}${line.lines.length > 1 ? ` title="${esc(line.lines.join(", "))}"` : ""}>${esc(line.name)}</th>`;
-function chartTable(part, label) {
-  const head = part.cols.map((c) => lineHead(c, `scope="col"`)).join("");
-  const rows = part.rows.map((r) => `<tr>${lineHead(r, `scope="row"`)}${part.cols.map((c) => {
+/* Each row and column heading is a button: drag it onto another heading to combine the two lines, or tap it for a
+   menu that combines, splits or takes a line out. A merged line shows its class name, with the lines inside below. */
+const lineHead = (line, axis, scope) => {
+  const merged = line.lines.length > 1;
+  return `<th scope="${scope}"><button class="lh${merged ? " merged" : ""}" type="button" data-axis="${axis}" data-line="${esc(line.lines[0])}" aria-haspopup="dialog" title="${esc(`${merged ? upperLead(line.name) + ": " + line.lines.join(", ") + ". " : ""}Drag onto another heading to combine them, or tap for options.`)}">${esc(line.name)}${merged ? `<small>${esc(line.lines.join(", "))}</small>` : ""}</button></th>`;
+};
+function chartTable(part, label, colAxis, rowAxis) {
+  const head = part.cols.map((c) => lineHead(c, colAxis, "col")).join("");
+  const rows = part.rows.map((r) => `<tr>${lineHead(r, rowAxis, "row")}${part.cols.map((c) => {
     const syms = part.cells.get(c.id + "|" + r.id);
     const at = `data-c="${esc(c.id)}" data-r="${esc(r.id)}"`;
     return syms ? `<td ${at}><div class="cell-in">${cellSort(syms).map(soundHTML).join("")}</div></td>` : `<td ${at} class="open" aria-label="Open cell"></td>`;
   }).join("")}</tr>`).join("");
-  return `<section class="chart-part" aria-label="${esc(label)}"><h3>${esc(label)}</h3><div class="chart-scroll"><table class="chart"><thead><tr><td aria-hidden="true" style="border:0"></td>${head}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  const open = `${part.open} open cell${part.open === 1 ? "" : "s"}`;
+  return `<section class="chart-part" aria-label="${esc(label)}"><h3>${esc(label)} <span class="oc">· ${open}</span></h3><div class="chart-scroll"><table class="chart"><thead><tr><td aria-hidden="true" style="border:0"></td>${head}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 function renderChart() {
   const { consonants, vowels } = chartLayout(state.chart);
   const parts = [];
-  if (consonants.rows.length) parts.push(chartTable(consonants, "Consonants"));
-  if (vowels.rows.length) parts.push(chartTable(vowels, "Vowels"));
+  if (consonants.rows.length) parts.push(chartTable(consonants, "Consonants", "cols", "rows"));
+  if (vowels.rows.length) parts.push(chartTable(vowels, "Vowels", "vcols", "vrows"));
   $("chartSheet").innerHTML = parts.length ? parts.join("") : `<p class="chart-empty">No sounds yet. Tap a sound above or drag it here, and it locks into its place and manner.</p>`;
 }
 /* Adding sounds: the IPA chart and search, tap or Enter to add, or drag onto the chart. A sound always locks into its
@@ -5534,6 +5579,7 @@ function warningsFor(sym) {
 // Draws the chart and the sound count, after the sounds change (save) or when the screen redraws.
 function chartChanged(save) {
   closeSoundPop(false);
+  closeLinePop(false);
   const c = state.deck.length, n = state.chart.sounds.length;
   $("buildCount").textContent = `${c} card${c === 1 ? "" : "s"} · ${n} sound${n === 1 ? "" : "s"}`;
   renderChart();
@@ -5750,8 +5796,8 @@ function soundPointerCancel(e) {
   if (d.live) ghostBack(d.ghost, d.rect);
 }
 // A held finger mustn't scroll the page once the drag has begun.
-document.addEventListener("touchmove", (e) => { if (soundDrag && soundDrag.live) e.preventDefault(); }, { passive: false });
-document.addEventListener("contextmenu", (e) => { if (soundDrag) e.preventDefault(); });
+document.addEventListener("touchmove", (e) => { if ((soundDrag && soundDrag.live) || (lineDrag && lineDrag.live)) e.preventDefault(); }, { passive: false });
+document.addEventListener("contextmenu", (e) => { if (soundDrag || lineDrag) e.preventDefault(); });
 
 // A sound on the chart, tapped: its name and a Remove button.
 let popSym = null;
@@ -5760,11 +5806,16 @@ function openSoundPop(el) {
   popSym = sym;
   $("soundPopName").textContent = `/${sym}/`;
   $("soundPopInfo").textContent = soundInfoText(phonemeInfo(sym) || describePhoneme(sym)) + ".";
+  closeLinePop(false);
+  placePop(pop, el);
+  $("soundPopRemove").focus({ preventScroll: true });
+}
+// Shows a pop under the element it belongs to, or above it when there's no room below.
+function placePop(pop, el) {
   pop.hidden = false;
   const r = el.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
   pop.style.left = Math.max(16, Math.min(innerWidth - w - 16, r.left + r.width / 2 - w / 2)) + "px";
   pop.style.top = (r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - h - 6) : r.bottom + 6) + "px";
-  $("soundPopRemove").focus({ preventScroll: true });
 }
 function closeSoundPop(refocus) {
   if (popSym == null) return;
@@ -5779,6 +5830,182 @@ function removeFromChart(sym) {
   removeSound(sym);
   ((next && chartSoundEl(next)) || $("chartSheet")).focus({ preventScroll: true });
 }
+/* Combining rows and columns. Merges change how the chart is shown, not what the sounds are, so only open cells
+   counts change. A heading can be dragged onto another one, or tapped for a menu listing only the valid partners. */
+const lineHeadEl = (axis, line) => {
+  for (const b of $("chartSheet").querySelectorAll(`.lh[data-axis="${axis}"]`)) if (lineGroup(state.chart, axis, b.dataset.line).includes(line)) return b;
+  return null;
+};
+const AXIS_WORD = { cols: "column", rows: "row", vcols: "column", vrows: "row" };
+const groupName = (axis, line) => lineTitle(axis, lineGroup(state.chart, axis, line));
+// The lines on show on the same axis as the line, from the chart as displayed.
+function shownOn(axis) {
+  const lay = chartLayout(state.chart), part = axis[0] === "v" ? lay.vowels : lay.consonants;
+  return axis.endsWith("cols") ? part.cols : part.rows;
+}
+// Applies a change to the merges, then says what happened and keeps focus on the line's heading.
+function changeLines(axis, lines, chart, say) {
+  if (state.phase !== "build") return;
+  state.chart = chart;
+  const changed = chartChanged(true), el = lines.map((l) => lineHeadEl(axis, l)).find(Boolean);
+  if (el) {
+    el.focus({ preventScroll: true });
+    if (!RM) el.classList.add("joined");
+  }
+  liveSay(say + changeNote(changed));
+  if (changed.broken.length && !handInView()) toast(`That broke ${changeNames(changed.broken)}.`, 4500);
+}
+function combineLines(axis, a, b) {
+  const m = mergeCheck(state.chart, axis, a, b);
+  if (!m.ok) { toast(m.reason); return; }
+  const was = [groupName(axis, a), groupName(axis, b)];
+  changeLines(axis, [a], mergeChart(state.chart, axis, a, b), `${upperLead(was[0])} and ${was[1]} combined as ${m.name}.`);
+}
+function splitLines(axis, line) {
+  const g = lineGroup(state.chart, axis, line), name = lineTitle(axis, g);
+  changeLines(axis, g, splitChart(state.chart, axis, line), `${upperLead(name)} split into ${g.join(", ")}.`);
+}
+function takeOut(axis, line) {
+  const name = groupName(axis, line), next = takeOutLine(state.chart, axis, line);
+  const rest = lineGroup(next, axis, lineGroup(state.chart, axis, line).find((l) => l !== line));
+  changeLines(axis, [rest[0], line], next, `${upperLead(line)} taken out of ${name}.${rest.length > 1 ? ` The rest are ${lineTitle(axis, rest)}.` : ""}`);
+}
+// A heading, tapped: what the line holds, the lines it can combine with, and splitting.
+let popLine = null;
+function openLinePop(el) {
+  const axis = el.dataset.axis, line = el.dataset.line, g = lineGroup(state.chart, axis, line), name = lineTitle(axis, g), pop = $("linePop");
+  closeSoundPop(false);
+  popLine = { axis, line };
+  $("linePopName").textContent = upperLead(name);
+  $("linePopInfo").textContent = g.length > 1 ? `Combines ${g.join(", ")}.` : `One ${AXIS_WORD[axis]} of the chart.`;
+  const ok = mergePartners(state.chart, axis, line, shownOn(axis)).filter((x) => x.check.ok);
+  const btn = (act, l, text, sub) => `<button class="btn" type="button" data-act="${act}" data-line="${esc(l)}">${esc(text)}${sub ? ` <small>${esc(sub)}</small>` : ""}</button>`;
+  let html = `<p class="lp-h">Combine with</p>`;
+  html += ok.length ? ok.map((x) => btn("join", x.lines[0], upperLead(x.name), `makes ${x.check.name}`)).join("")
+    : `<p class="lp-none">Nothing on the chart forms a natural class with it.</p>`;
+  if (g.length > 1) {
+    html += `<p class="lp-h">Split</p>` + btn("split", line, `Split into ${g.length} ${AXIS_WORD[axis]}s`);
+    if (g.length > 2) html += g.map((l) => btn("out", l, `Take out ${l}`)).join("");
+  }
+  $("linePopActs").innerHTML = html;
+  placePop(pop, el);
+  (pop.querySelector("button") || pop).focus({ preventScroll: true });
+}
+function closeLinePop(refocus) {
+  if (popLine == null) return;
+  const { axis, line } = popLine;
+  popLine = null;
+  $("linePop").hidden = true;
+  if (refocus) { const el = lineHeadEl(axis, line); if (el) el.focus({ preventScroll: true }); }
+}
+function linePopAct(e) {
+  const b = e.target.closest("button[data-act]");
+  if (!b || !popLine) return;
+  const { axis, line } = popLine;
+  popLine = null;
+  $("linePop").hidden = true;
+  if (b.dataset.act === "join") combineLines(axis, line, b.dataset.line);
+  else if (b.dataset.act === "split") splitLines(axis, line);
+  else takeOut(axis, b.dataset.line);
+}
+// Dragging a heading. Valid partners light up, and an invalid drop snaps back with the reason.
+let lineDrag = null;
+function linePointerDown(e) {
+  const el = e.target.closest(".lh");
+  if (!el || e.button || lineDrag || soundDrag || state.phase !== "build") return;
+  lineDrag = { el, axis: el.dataset.axis, line: el.dataset.line, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, touch: e.pointerType !== "mouse", live: false, hold: 0, over: null };
+  if (lineDrag.touch) lineDrag.hold = setTimeout(startLineDrag, HOLD_MS);
+  addEventListener("pointermove", linePointerMove);
+  addEventListener("pointerup", linePointerUp);
+  addEventListener("pointercancel", linePointerCancel);
+}
+function startLineDrag() {
+  const d = lineDrag;
+  if (!d || d.live || !d.el.isConnected) return;
+  d.live = true;
+  closeSoundPop(false); closeLinePop(false);
+  d.rect = d.el.getBoundingClientRect();
+  d.ghost = soundGhost(groupName(d.axis, d.line));
+  d.ghost.classList.add("line-ghost");
+  d.el.classList.add("lifted");
+  d.checks = new Map(mergePartners(state.chart, d.axis, d.line, shownOn(d.axis)).map((x) => [x.lines[0], x.check]));
+  $("chartSheet").classList.add("joining");
+  $("chartSheet").querySelectorAll(".lh").forEach((b) => {
+    const c = b.dataset.axis === d.axis && d.checks.get(b.dataset.line);
+    if (c) b.classList.add(c.ok ? "join-ok" : "join-no");
+    if (c) { b.dataset.tip = b.title; b.title = c.ok ? `Drop to make ${c.name}.` : c.reason; }
+  });
+  placeLineGhost();
+  lineEdgeLoop();
+}
+function lineTarget(x, y) {
+  const at = document.elementFromPoint(x, y), b = at && at.closest("#chartSheet .lh");
+  return b && b !== lineDrag.el ? b : null;
+}
+function placeLineGhost() {
+  const d = lineDrag, over = lineTarget(d.x, d.y);
+  d.ghost.style.transform = ghostAt(d.x, d.y, d.ghost);
+  if (over !== d.over) {
+    if (d.over) d.over.classList.remove("join-over");
+    if (over) over.classList.add("join-over");
+    d.over = over;
+  }
+  d.ghost.classList.toggle("out", !!over && !over.classList.contains("join-ok"));
+}
+// Near the edges the page and a wide chart scroll, so every heading stays in reach.
+function lineEdgeLoop() {
+  const d = lineDrag;
+  if (!d || !d.live) return;
+  const dy = d.y > innerHeight - EDGE ? 9 : d.y < EDGE ? -9 : 0;
+  const box = d.el.closest(".chart-scroll"), r = box && box.getBoundingClientRect();
+  const dx = !r || d.y < r.top || d.y > r.bottom ? 0 : d.x > r.right - 36 ? 9 : d.x < r.left + 36 ? -9 : 0;
+  if (dy) scrollBy(0, dy);
+  if (dx) box.scrollLeft += dx;
+  if (dx || dy) placeLineGhost();
+  requestAnimationFrame(lineEdgeLoop);
+}
+function linePointerMove(e) {
+  const d = lineDrag;
+  if (!d || e.pointerId !== d.id) return;
+  d.x = e.clientX; d.y = e.clientY;
+  if (d.live) { placeLineGhost(); return; }
+  if (Math.hypot(d.x - d.x0, d.y - d.y0) <= DRAG_START) return;
+  if (d.touch) endLineDrag(); // a swipe before the hold: let it scroll
+  else startLineDrag();
+}
+function endLineDrag() {
+  const d = lineDrag;
+  lineDrag = null;
+  clearTimeout(d.hold);
+  removeEventListener("pointermove", linePointerMove);
+  removeEventListener("pointerup", linePointerUp);
+  removeEventListener("pointercancel", linePointerCancel);
+  if (d.live) {
+    dragEndedAt = performance.now();
+    $("chartSheet").classList.remove("joining");
+    $("chartSheet").querySelectorAll(".lh").forEach((b) => {
+      b.classList.remove("join-ok", "join-no", "join-over", "lifted");
+      if (b.dataset.tip != null) { b.title = b.dataset.tip; delete b.dataset.tip; }
+    });
+  }
+  return d;
+}
+function linePointerUp(e) {
+  if (!lineDrag || e.pointerId !== lineDrag.id) return;
+  const over = lineDrag.live && lineTarget(e.clientX, e.clientY), d = endLineDrag();
+  if (!d.live) return;
+  const c = over && over.dataset.axis === d.axis ? d.checks.get(over.dataset.line) : null;
+  if (c && c.ok) { d.ghost.remove(); combineLines(d.axis, d.line, over.dataset.line); return; }
+  ghostBack(d.ghost, d.rect);
+  if (c) toast(c.reason);
+  else if (over && over.dataset.axis !== d.axis) toast(AXIS_WORD[d.axis] === "row" ? "A row only combines with another row." : "A column only combines with another column.");
+}
+function linePointerCancel(e) {
+  if (!lineDrag || e.pointerId !== lineDrag.id) return;
+  const d = endLineDrag();
+  if (d.live) ghostBack(d.ghost, d.rect);
+}
+
 function wirePalette() {
   $("ipaToggle").addEventListener("click", () => {
     // While searching, the button goes back to the chart.
@@ -5798,12 +6025,21 @@ function wirePalette() {
     e.target.select();
   });
   for (const id of ["palBody", "chartSheet"]) $(id).addEventListener("pointerdown", soundPointerDown);
+  $("chartSheet").addEventListener("pointerdown", linePointerDown);
   $("palBody").addEventListener("click", (e) => {
     const b = e.target.closest("[data-snd]");
     if (!b || performance.now() - dragEndedAt < 300) return;
     if (state.chart.sounds.includes(b.dataset.snd)) removeSound(b.dataset.snd); else addSound(b.dataset.snd, b.getBoundingClientRect());
   });
   $("chartSheet").addEventListener("click", (e) => {
+    const h = e.target.closest(".lh");
+    if (h) {
+      if (performance.now() - dragEndedAt < 300) return;
+      const same = popLine && popLine.axis === h.dataset.axis && popLine.line === h.dataset.line;
+      closeLinePop(false);
+      if (!same) openLinePop(h);
+      return;
+    }
     const b = e.target.closest("[data-snd]");
     if (!b || performance.now() - dragEndedAt < 300) return;
     const same = popSym === b.dataset.snd;
@@ -5816,9 +6052,13 @@ function wirePalette() {
   });
   $("soundPopRemove").addEventListener("click", () => { if (popSym != null) { const s = popSym; closeSoundPop(false); removeFromChart(s); } });
   // Anything outside the pop closes it. A sound on the chart is left to the click above, which toggles it.
-  document.addEventListener("pointerdown", (e) => { if (popSym != null && !e.target.closest("#soundPop, [data-from='chart']")) closeSoundPop(false); });
-  addEventListener("scroll", () => closeSoundPop(false), { passive: true });
-  addEventListener("resize", () => closeSoundPop(false));
+  document.addEventListener("pointerdown", (e) => {
+    if (popSym != null && !e.target.closest("#soundPop, [data-from='chart']")) closeSoundPop(false);
+    if (popLine != null && !e.target.closest("#linePop, #chartSheet .lh")) closeLinePop(false);
+  });
+  $("linePop").addEventListener("click", linePopAct);
+  addEventListener("scroll", () => { closeSoundPop(false); closeLinePop(false); }, { passive: true });
+  addEventListener("resize", () => { closeSoundPop(false); closeLinePop(false); });
 }
 // Below 1200 px, the cards and the profile are panels that slide in.
 let panelFrom = null;
@@ -5995,7 +6235,7 @@ document.addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if ($("editor").open || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   if (building()) {
-    if (e.key === "Escape") { if (popSym != null) closeSoundPop(true); else closePanels(); }
+    if (e.key === "Escape") { if (popSym != null) closeSoundPop(true); else if (popLine != null) closeLinePop(true); else closePanels(); }
     return;
   }
   const k = e.key.toLowerCase();

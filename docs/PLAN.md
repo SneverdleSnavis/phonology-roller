@@ -1,6 +1,6 @@
 # Phonology Challenge: card expansion plan
 
-As of 2026-11-08 (Phases 1 to 7 built; Phase 8, motion and sound, has sessions 1 to 5 of 6 done, with session 6 parked; Phase 9, the phonology build phase, has sessions 1 to 4 of 6 done). Editable copy: [Claude Doc](https://claude.ai/artifact/6R1fk5PSq4ZNwtJ4TxJ9CR). This file is the repo snapshot of that doc; if they differ, ask which one is current.
+As of 2026-11-08 (Phases 1 to 7 built; Phase 8, motion and sound, has sessions 1 to 5 of 6 done, with session 6 parked; Phase 9, the phonology build phase, has sessions 1 to 5 of 6 done). Editable copy: [Claude Doc](https://claude.ai/artifact/6R1fk5PSq4ZNwtJ4TxJ9CR). This file is the repo snapshot of that doc; if they differ, ask which one is current.
 
 ## Where things stand
 
@@ -13,7 +13,7 @@ As of 2026-11-08 (Phases 1 to 7 built; Phase 8, motion and sound, has sessions 1
 - **Phase 5, done:** 21 new cards (93 in all): two gap cards, templates for syllable size, codas and hiatus, four tone cards, rule-interaction and morphology cards, and cards for each coverage gap. Extrametricality now waits for a foot-based stress system. The new card wording is a first draft for the user to reword. Details and the new interpretations are in "Phase 5 as built".
 - **Phase 6, done:** 3 modifier cards (96 in all): Re-roll, Flip and Free pick, marked with a new `modifier=` tag. Re-roll and Flip change a kept card, checked against the deck without it, and save over the old entry with a note of what it said before. Free pick gives a token for choosing the next option yourself. Consonant harmony now has a `[do/don't]`. Details and the interpretations behind them are in "Phase 6 as built".
 - **Phase 8, in progress:** motion and sound. The user chose arcade-style effects, a full sound set on by default, big curse moments, and flourishes for rare outcomes, the top face and deck milestones. Sessions 1 to 5 of 6 are done and on the [preview page](https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv). See "Motion and sound".
-- **Phase 9, in progress:** the phonology build phase, where the player builds the phoneme chart their cards describe. Session 1, the chart logic with no interface yet, is done. It found decks with no possible chart. The pile now crosses out numbers the table can't reach, and Finish anyway will cover the rest. The definition of a symmetrical set still needs the user's check. See "Session 1 as built" under "Phonology build phase (Phase 9)". Session 2, the screen, is done: at 12 cards the tray offers Build or Draw one more, and building locks the deck and opens the three-column screen. See "Session 2 as built". Session 3, adding sounds, is done: the IPA chart, search, tap or drag to add, removing a sound, and dimmed sounds with reasons. See "Session 3 as built". Session 4, the hand, is done: the cards overlap and show their status live, with the reason, and the profile shows how many sounds on the chart count toward each line. It's the first full playable loop, though Finish waits for session 6. See "Session 4 as built".
+- **Phase 9, in progress:** the phonology build phase, where the player builds the phoneme chart their cards describe. Session 1, the chart logic with no interface yet, is done. It found decks with no possible chart. The pile now crosses out numbers the table can't reach, and Finish anyway will cover the rest. The definition of a symmetrical set still needs the user's check. See "Session 1 as built" under "Phonology build phase (Phase 9)". Session 2, the screen, is done: at 12 cards the tray offers Build or Draw one more, and building locks the deck and opens the three-column screen. See "Session 2 as built". Session 3, adding sounds, is done: the IPA chart, search, tap or drag to add, removing a sound, and dimmed sounds with reasons. See "Session 3 as built". Session 4, the hand, is done: the cards overlap and show their status live, with the reason, and the profile shows how many sounds on the chart count toward each line. It's the first full playable loop, though Finish waits for session 6. See "Session 4 as built". Session 5, combining, is done: drag a row or column heading onto another to combine them, or tap it for a menu that combines, splits or takes a line out, and each chart shows its open cells. See "Session 5 as built".
 - **Next step:** build Phase 9 one session at a time, starting with the first session not marked done under "Sessions" in "Phonology build phase (Phase 9)". Each session republishes the preview page. Phase 8 session 6 (going live) and the other open items are saved under "Parked for later" until the user returns to them.
 
 ## Summary
@@ -277,7 +277,7 @@ Preview page: https://claude.ai/artifact/QcHr6yG52pxqmynRCPPMHv
 
 ## Phonology build phase (Phase 9)
 
-Phase 9 adds the game's second half: after enough kept cards, the player builds the actual phoneme chart their cards describe. The player drags sounds onto a central chart, each sound locks into its place and manner, and each kept card shows live whether the chart satisfies it. Status: sessions 1 to 4 of 6 done.
+Phase 9 adds the game's second half: after enough kept cards, the player builds the actual phoneme chart their cards describe. The player drags sounds onto a central chart, each sound locks into its place and manner, and each kept card shows live whether the chart satisfies it. Status: sessions 1 to 5 of 6 done.
 
 ### Decided (2026-11-06)
 
@@ -419,7 +419,7 @@ Phase 9 is built over six sessions, on the same preview page as Phase 8. Each on
 | 2. The screen | The prompt at the card count, the phase switch and deck lock, the three-column layout, the chart and vowel chart drawing from saved state, saving and reload. | Boot, `keep` or `landed`, new render functions, CSS | Done |
 | 3. Adding sounds | The collapsible IPA chart, PHOIBLE search, dragging with lock-in, tap to add, removing a sound. Dimmed sounds with reasons. | New palette and drag code | Done |
 | 4. The hand | Overlapping cards with hover, live statuses, settled cards fading and tucking to the bottom, and placed counts in the profile panel. First full playable loop. | New hand render, `renderProfile` | Done |
-| 5. Combining | Header dragging, valid targets lighting up, snap-back with a reason, named merged lines, splitting, the "Combine with" menu, open cells. | Chart render, drag code | Not started |
+| 5. Combining | Header dragging, valid targets lighting up, snap-back with a reason, named merged lines, splitting, the "Combine with" menu, open cells. | Chart render, drag code | Done |
 | 6. Finish and polish | The Finish screen, Finish anyway and copy as text, sounds and effects for lock-in and settling, phone layout, and the user's fixes from playing. | New finish screen, effects | Not started |
 
 **Every session:** run `node scripts/check-cards.js`, do one headless Playwright run with effects on, effects off and reduced motion, then commit, republish the preview page and mark the status in both copies of the plan.
@@ -512,6 +512,22 @@ While building, the profile panel puts a small count on each chip and total: how
 - On the hand's cards the category moved below the rule, so the overlap shows the name and status.
 - Session 3's message when a sound breaks a card now appears only when the cards are out of sight, in a closed panel below 1200 px. The "Your cards" button says how many are broken. Screen readers hear which cards settled or broke after each sound.
 - When every card a chart can settle is settled, the line above the hand says so, and says that Finish arrives in a later update.
+
+### Session 5 as built
+
+Every row and column heading on the chart is a button. Drag one onto another to combine them. While dragging, the headings it can combine with light up and the rest dim, and dropping it on one that doesn't fit snaps it back with the reason, such as "Alveolar and velar don't form a natural class." Tapping a heading, or Enter, opens a menu: what the line holds, **Combine with** listing only the valid partners and the name each merge would take, and for a merged line **Split** and **Take out**. Each chart's heading shows its open cell count, and Open cells cards update as lines combine. Merges are saved with the chart.
+
+`check-cards.js` adds tests for merging a merged line, taking a line out and the partner list. The drag, menu, keyboard, reload and phone checks passed with effects on, effects off and reduced motion.
+
+**Small choices, for the user to check:**
+
+- Only lines on show can combine, since a line shows only when it has a sound. A merge stays when its sounds are removed, and comes back with them.
+- A merged heading shows its class name, with the lines inside in small type below it.
+- **Take out** removes one line from a merge of three or more, and the rest stay combined under a new name if one fits better: coronal without retroflex is denti-alveolar. **Split** takes the whole merge apart.
+- Dropping a row on a column says "A row only combines with another row."
+- The heading that changed gives a short pulse, except with reduced motion. Sounds for combining wait for session 6, with the other sounds for the build.
+- On touch, a heading drag starts after the same short hold as a sound. Near the edges, the page scrolls, and so does a wide chart.
+- Found while testing: on a phone, the open IPA chart covers almost the whole screen, so the chart is out of reach until it's collapsed. That's for session 6's phone layout.
 
 ### More ideas (not decided)
 
